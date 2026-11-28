@@ -8836,7 +8836,11 @@ function filtrarCampeones() {
     // para que la tarjeta mida exactamente lo mismo que las demás y no quede desalineada.
     const escGrande = ESCUDOS[t.Campeon];
     const iconoGenericoStyle = 'width:160px;height:160px;display:flex;align-items:center;justify-content:center;font-size:72px;';
-    const iconoGenerico = `<div style="${iconoGenericoStyle}">🏆</div>`;
+    const tipoLig = tipoLiguillaPre(t);
+    const esLiguilla = !!tipoLig;
+    const haySubClasif = tipoLig === 'Libertadores' && !!String(t.Subcampeon || '').trim(); // el finalista clasifica a la Sudamericana
+    const variosClasif = esLiguilla && (String(t.Campeon || '').split(';').filter(x => x.trim()).length + (haySubClasif ? 1 : 0)) >= 2;
+    const iconoGenerico = `<div style="${iconoGenericoStyle}">${esLiguilla ? '🌎' : '🏆'}</div>`;
     const fallbackSinFoto = escGrande
       ? `<img src="${escGrande}" style="width:80px;height:80px;object-fit:contain;" loading="lazy" decoding="async" alt="${t.Campeon}" onerror="this.parentElement.innerHTML='<div style=${iconoGenericoStyle}>🏆</div>'">`
       : iconoGenerico;
@@ -8850,6 +8854,9 @@ function filtrarCampeones() {
     const badgeAmateur = esTorneoAmateur(t)
       ? `<span style="display:inline-block;font-size:9px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--texto-3);background:var(--fondo-3);border:1px solid var(--borde);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle;">Amateur</span>`
       : '';
+    const badgeClasif = (esLiguilla && !variosClasif)
+      ? `<span style="display:inline-block;font-size:9px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--celeste);background:var(--fondo-3);border:1px solid var(--celeste);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle;">Clasificatorio</span>`
+      : '';
     const badgeEnCurso = enCurso
       ? `<span style="display:inline-block;font-size:9px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--verde);background:var(--fondo-3);border:1px solid var(--verde);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle;">🔄 En disputa</span>`
       : '';
@@ -8857,14 +8864,16 @@ function filtrarCampeones() {
       ? `<span style="color:var(--texto-3);">Torneo en disputa</span>`
       : motivo
         ? `<span style="color:var(--rojo);font-weight:600;">${motivo}</span>`
-        : `${escCampeon}${t.Campeon}`;
+        : variosClasif
+          ? `<span style="color:var(--celeste);font-weight:600;${haySubClasif ? 'font-size:12px;' : ''}">${haySubClasif ? 'Clasificatorio a Libertadores y Sudamericana' : 'Clasificatorio a la ' + (tipoLig === 'Libertadores' ? 'Libertadores' : 'Sudamericana')}</span>`
+          : `${escCampeon}${t.Campeon}`;
     // Si a este torneo puntual le falta la División cargada en la hoja, usamos la de
     // respaldo del caso especial en vez de caer al Año (que se ve raro ahí arriba).
     const divisionMostrada = t.Division || divisionSinCampeon(t) || t.Año || '';
     return `<div class="camp-card" onclick="verTorneo('${t.ID_Temporada}')">
       <div class="camp-foto-wrap">${imgTrofeo}</div>
       <div class="camp-info">
-        <div class="camp-año">${divisionMostrada}${badgeAmateur}${badgeEnCurso}</div>
+        <div class="camp-año">${divisionMostrada}${badgeAmateur}${badgeClasif}${badgeEnCurso}</div>
         <div class="camp-nombre">${t.Competencia}</div>
         <div class="camp-campeon">${lineaCampeon}</div>
       </div>
@@ -10363,7 +10372,10 @@ function verTorneo(idTemporada) {
       }
       // Dentro de la fase final se separan, en este orden: Fase Final (resto) -> Final por el 1er Ascenso -> Promoción por la Permanencia -> Reducido -> Reducido Copa Argentina
       if (/^final por (el )?(1er|primer)\s+ascenso/i.test(nombre)) {
-        return { key: '__final_ascenso__', titulo: 'Final por el 1er Ascenso', base: '', rank: 9100 };
+        return { key: '__final_ascenso__', titulo: 'Final por el Primer Ascenso', base: '', rank: 9100 };
+      }
+      if (/^desempate por (el )?descenso/i.test(nombre)) {
+        return { key: '__desempate_descenso__', titulo: 'Desempate por el Descenso', base: '', rank: 9000 };
       }
       if (/^final por (el )?t[ií]tulo/i.test(nombre)) {
         return { key: '__final_titulo__', titulo: 'Final por el Título', base: '', rank: 9050 };
@@ -13797,6 +13809,8 @@ function renderLineaTiempoEquipo(equipoId) {
     const anio = obtenerAnioTemporada(t);
     if (!anio) return;
 
+    // Las liguillas Pre-Libertadores / Pre-Sudamericana no se muestran en la línea de tiempo
+    if (tipoLiguillaPre(t)) return;
     const fueCampeon = (t.Campeon||'').toLowerCase().replace(/\s+/g,'') === nmEqNorm;
     const fueSubcampeon = !fueCampeon && (t.Subcampeon||'').toLowerCase().replace(/\s+/g,'') === nmEqNorm;
     const listaAscensos = (t.Ascensos||'').split(';').map(s => s.toLowerCase().replace(/\s+/g,''));
@@ -14256,8 +14270,14 @@ function renderHistorialTorneos(equipoId) {
     );
 
     // Campeón / Subcampeón
-    const fueCampeon = (t.Campeon||'').toLowerCase().replace(/\s+/g,'') === nmEq.toLowerCase().replace(/\s+/g,'');
-    const fueSubcampeon = !fueCampeon && (t.Subcampeon||'').toLowerCase().replace(/\s+/g,'') === nmEq.toLowerCase().replace(/\s+/g,'');
+    const tipoLig = tipoLiguillaPre(t);
+    const esElDeCampeon = tipoLig ? listaClasificados(t).includes(nmEq.toLowerCase().replace(/\s+/g,'')) : (t.Campeon||'').toLowerCase().replace(/\s+/g,'') === nmEq.toLowerCase().replace(/\s+/g,'');
+    const esElSub = (t.Subcampeon||'').toLowerCase().replace(/\s+/g,'') === nmEq.toLowerCase().replace(/\s+/g,'');
+    // Liguilla Pre-Libertadores: el campeón clasifica a la Libertadores y el subcampeón (finalista) a la Sudamericana
+    const clasifTipo = !tipoLig ? null : (esElDeCampeon ? tipoLig : (tipoLig === 'Libertadores' && esElSub ? 'Sudamericana' : null));
+    const fueCampeon = !tipoLig && esElDeCampeon;
+    const fueClasificado = !!clasifTipo;
+    const fueSubcampeon = !fueCampeon && !fueClasificado && esElSub;
 
     // Ascenso / Descenso (columnas Ascensos/Descensos del CSV, equipos separados por ";")
     const nmEqNorm = nmEq.toLowerCase().replace(/\s+/g,'');
@@ -14268,7 +14288,7 @@ function renderHistorialTorneos(equipoId) {
     const fuePromovido = fuePromovidoEnTemporada(t, nmEq);
 
     if (!torneosPorAnio[anio]) torneosPorAnio[anio] = [];
-    torneosPorAnio[anio].push({ t, anio, jugados, pj, pg, pe, pp, gf, gc, pos: posRow?.Pos||null, fueCampeon, fueSubcampeon, fueAscenso, fueDescenso, fuePromovido });
+    torneosPorAnio[anio].push({ t, anio, jugados, pj, pg, pe, pp, gf, gc, pos: posRow?.Pos||null, fueCampeon, fueSubcampeon, fueAscenso, fueDescenso, fuePromovido, tipoLig: clasifTipo });
   });
 
   const aniosOrdenados = Object.keys(torneosPorAnio).sort((a,b)=>b-a);
@@ -14284,7 +14304,7 @@ function renderHistorialTorneos(equipoId) {
 
   lista.innerHTML = _resumenPart + aniosOrdenados.map(anio => {
     const items = torneosPorAnio[anio];
-    const cards = items.map(({ t, pj, pg, pe, pp, gf, gc, pos, fueCampeon, fueSubcampeon, fueAscenso, fueDescenso, fuePromovido }) => {
+    const cards = items.map(({ t, pj, pg, pe, pp, gf, gc, pos, fueCampeon, fueSubcampeon, fueAscenso, fueDescenso, fuePromovido, tipoLig }) => {
       const foto = t.Foto_Trofeo
         ? `<img src="trofeos/${t.Foto_Trofeo}" style="width:38px;height:38px;object-fit:contain;" onerror="this.style.display='none'">`
         : `<span style="font-size:28px;">🏅</span>`;
@@ -14292,6 +14312,7 @@ function renderHistorialTorneos(equipoId) {
         ? `<span style="font-size:10px;background:rgba(251,191,36,0.15);color:var(--oro);padding:2px 7px;border-radius:5px;border:1px solid rgba(251,191,36,0.3);font-weight:700;">🏆 CAMPEÓN</span>`
         : fueSubcampeon
         ? `<span style="font-size:10px;background:rgba(192,192,192,0.15);color:#C0C0C0;padding:2px 7px;border-radius:5px;border:1px solid rgba(192,192,192,0.35);font-weight:700;">🥈 SUBCAMPEÓN</span>`
+        : tipoLig ? badgeClasificado(tipoLig)
         : '';
       const promBadge = fuePromovido ? BADGE_PROMOVIDO : '';
       const ascDescBadge = promBadge + (fueAscenso
@@ -14348,7 +14369,7 @@ function renderPalmares(equipoId) {
 
   // Filtrar las temporadas en las que este equipo salió Campeón
   const titulos = temporadasArr.filter(t =>
-    (t.Campeon||'').toLowerCase().replace(/\s+/g,'') === nmEqNorm
+    !tipoLiguillaPre(t) && (t.Campeon||'').toLowerCase().replace(/\s+/g,'') === nmEqNorm
   ).map(t => {
     let anio = '?';
     const anioCampos = anioDesdeCampos(t);
@@ -14424,6 +14445,23 @@ function navegarAnioMovimientos(delta) {
   idx = Math.max(0, Math.min(anios.length - 1, idx));
   sel.value = anios[idx];
   renderMovimientosAscensoDescenso();
+}
+
+// ── LIGUILLAS PRE-LIBERTADORES / PRE-SUDAMERICANA ──
+// No tienen campeón: la columna "Campeon" de TEMPORADAS.csv guarda al equipo que CLASIFICÓ a la copa.
+// Por eso no cuentan como títulos (palmarés, 🏆 CAMPEÓN, conteos); se muestran como "clasificado".
+function tipoLiguillaPre(t) {
+  const n = _fmtNorm(t && t.Competencia);
+  if (/liguilla pre[\s-]*libertadores/.test(n)) return 'Libertadores';
+  if (/liguilla pre[\s-]*sudamericana/.test(n)) return 'Sudamericana';
+  return null;
+}
+// Equipos clasificados de una liguilla: pueden ser varios, separados por ";" en la columna Campeon
+function listaClasificados(t) {
+  return String(t.Campeon || '').split(';').map(x => x.toLowerCase().replace(/\s+/g,'')).filter(Boolean);
+}
+function badgeClasificado(tipo) {
+  return `<span style="font-size:10px;background:rgba(56,189,248,0.15);color:var(--celeste);padding:2px 7px;border-radius:5px;border:1px solid rgba(56,189,248,0.35);font-weight:700;">🌎 CLASIFICÓ A ${tipo === 'Libertadores' ? 'LA LIBERTADORES' : 'LA SUDAMERICANA'}</span>`;
 }
 
 // ── PROMOVIDOS: equipos que pasan de categoría sin haber ascendido (ej.: 2023, la Primera D se unifica con la Primera C) ──
