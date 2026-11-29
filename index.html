@@ -7564,6 +7564,8 @@ function llenarFiltroDivisionEquiposStats() {
 
 // Config de columnas de cada tabla de estadísticas por equipo
 const EQST_CONFIG = {
+  // Solo se muestra cuando hay una división específica elegida
+  temp: { titulo:'📆 Más Temporadas en la División', col:'Temp.', color:'var(--celeste)' },
   pj:   { titulo:'📋 Más Partidos Jugados',      col:'PJ',    color:'var(--texto-1)' },
   pg:   { titulo:'🏆 Más Partidos Ganados',      col:'PG',    color:'var(--verde)' },
   pe:   { titulo:'🤝 Más Partidos Empatados',    col:'PE',    color:'var(--amarillo)' },
@@ -7575,7 +7577,11 @@ const EQST_CONFIG = {
   gcEq: { titulo:'↩️ Más Goles en Contra',       col:'EC',    color:'var(--rojo)' },
 };
 const POR_PAG_EQ = 20;
-let paginasEq = { pj:1, pg:1, pe:1, pp:1, gf:1, gc:1, amon:1, expu:1, gcEq:1 };
+// Tablas visibles: la de temporadas solo existe con una división elegida
+function clavesEqVisibles() {
+  return Object.keys(EQST_CONFIG).filter(k => k !== 'temp' || (datosStatsEquipos.listas && datosStatsEquipos.listas.temp));
+}
+let paginasEq = { temp:1, pj:1, pg:1, pe:1, pp:1, gf:1, gc:1, amon:1, expu:1, gcEq:1 };
 // Las flechas de movimiento comparan el ranking actual contra el ranking que había ANTES de este partido
 // (se cuentan solo los partidos con ID_Partido menor a este número).
 const EQST_ID_PARTIDO_BASE = 60331;
@@ -7594,11 +7600,16 @@ function renderEstadisticasEquipos() {
 
   const extintos = new Set(equiposArr.filter(e => e.Division === 'Extintos').map(e => String(e.ID_Equipo)));
 
+  // Año de cada temporada/torneo (para contar temporadas distintas en la división elegida;
+  // dos torneos del mismo año, ej. Copa de la Liga + Liga Profesional, cuentan como UNA temporada)
+  const anioPorTemporada = {};
+  if (filtro) temporadasArr.forEach(t => { anioPorTemporada[t.ID_Temporada] = obtenerAnioTemporada(t); });
+
   // Acumula las estadísticas de todos los partidos jugados. Si se pasa idMaximo, solo cuenta
   // los partidos con ID_Partido menor a ese número (ranking "de antes", para las flechas).
   const acumular = (idMaximo) => {
     const stats = {};
-    const iniciar = (id) => { if (!stats[id]) stats[id] = { pj:0, pg:0, pe:0, pp:0, gf:0, gc:0, amon:0, expu:0, gcEq:0 }; };
+    const iniciar = (id) => { if (!stats[id]) stats[id] = { pj:0, pg:0, pe:0, pp:0, gf:0, gc:0, amon:0, expu:0, gcEq:0, anios:new Set() }; };
 
     partidos.forEach(p => {
       if (!esPartidoJugado(p)) return;
@@ -7618,6 +7629,11 @@ function renderEstadisticasEquipos() {
       const nuevo = () => ({ pj:0, pg:0, pe:0, pp:0, gf:0, gc:0, amon:0, expu:0, gcEq:0 });
       const SL = cuentaL ? stats[l] : nuevo();
       const SV = cuentaV ? stats[v] : nuevo();
+      // Temporadas distintas jugadas en la división (la promoción entre categorías no cuenta como temporada)
+      if (filtro && !esFasePromoInterdiv(p.Fase)) {
+        if (cuentaL) SL.anios.add(anioPorTemporada[p.ID_Temporada]);
+        if (cuentaV) SV.anios.add(anioPorTemporada[p.ID_Temporada]);
+      }
 
       const gl = parseInt(p.Goles_Local)||0, gv = parseInt(p.Goles_Visitante)||0;
       SL.pj++; SL.gf += gl; SL.gc += gv;
@@ -7679,7 +7695,12 @@ function renderEstadisticasEquipos() {
       .filter(([,v]) => v.pj > 0)
       .sort((a,b) => (desc ? (b[1][key]-a[1][key] || b[1].pj-a[1].pj) : (a[1][key]-b[1][key] || b[1].pj-a[1].pj)) || tb(a,b))
       .map(([id,v]) => [id, v[key]]);
+    const listaTemp = () => Object.entries(st)
+      .filter(([,v]) => v.pj > 0)
+      .sort((a,b) => (b[1].anios.size - a[1].anios.size || b[1].pj - a[1].pj) || tb(a,b))
+      .map(([id,v]) => [id, v.anios.size]);
     return {
+      ...(filtro ? { temp: listaTemp() } : {}),
       pg: sorted('pg'), pe: sorted('pe'), pp: sorted('pp'),
       gf: sorted('gf'), gc: sorted('gc'),
       pj: sorted('pj'), amon: sorted('amon'), expu: sorted('expu'), gcEq: sorted('gcEq'),
@@ -7703,7 +7724,7 @@ function renderEstadisticasEquipos() {
   calcularBusquedaEquiposStats();
   aplicarPaginasBusquedaEquipos();
 
-  container.innerHTML = Object.entries(EQST_CONFIG).map(([key, cfg]) => `
+  container.innerHTML = Object.entries(EQST_CONFIG).filter(([key]) => clavesEqVisibles().includes(key)).map(([key, cfg]) => `
     <div class="tabla-wrapper" style="margin-bottom:16px;">
       <div class="tabla-header"><div class="tabla-titulo">${cfg.titulo}</div><div class="tabla-count" id="eqst-count-${key}"></div></div>
       <div class="tabla-scroll scroll-forzado"><table style="width:100%;border-collapse:collapse;min-width:320px;">
@@ -7713,7 +7734,7 @@ function renderEstadisticasEquipos() {
       <div class="paginacion" id="eqst-pag-${key}"></div>
     </div>`).join('');
 
-  Object.keys(EQST_CONFIG).forEach(renderTablaStatEquipo);
+  clavesEqVisibles().forEach(renderTablaStatEquipo);
   scrollAHitEquipos();
 }
 
@@ -7814,7 +7835,7 @@ function buscarEquiposStats() {
   if (!datosStatsEquipos.listas || !Object.keys(datosStatsEquipos.listas).length) return;
   calcularBusquedaEquiposStats();
   aplicarPaginasBusquedaEquipos();
-  Object.keys(EQST_CONFIG).forEach(renderTablaStatEquipo);
+  clavesEqVisibles().forEach(renderTablaStatEquipo);
   scrollAHitEquipos();
 }
 
