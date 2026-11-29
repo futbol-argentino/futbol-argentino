@@ -10324,6 +10324,13 @@ function verTorneo(idTemporada) {
   // ── Tabla de promedios (si esta temporada tiene datos en Promedios.csv) ──
   renderTablaPromedios(idTemporada);
 
+  // Si el torneo no tiene ninguna tabla (posiciones ni promedios), ej. Copa Argentina o Trofeo de Campeones,
+  // no se muestra la pestaña Tablas y se abre directamente en Partidos.
+  const hayTablas = posicionesData.some(r => r.ID_Temporada == idTemporada) || promediosData.some(r => r.ID_Temporada == idTemporada);
+  const btnTablas = document.getElementById('ttab-tablas');
+  if (btnTablas) btnTablas.style.display = hayTablas ? '' : 'none';
+  if (!hayTablas) cambiarTorneoTab('partidos');
+
   // ── Partidos ──
   const pts = partidosParaMostrarTorneo(idTemporada)
     .sort((a, b) => {
