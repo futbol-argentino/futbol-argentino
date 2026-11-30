@@ -7577,6 +7577,24 @@ const EQST_CONFIG = {
   gcEq: { titulo:'↩️ Más Goles en Contra',       col:'EC',    color:'var(--rojo)' },
 };
 const POR_PAG_EQ = 20;
+// Para contar temporadas por división: en estos años, la temporada larga (ej. 2013/2014) y los torneos cortos del
+// mismo año (ej. 2014) cuentan como temporadas DISTINTAS, porque se jugaron torneos cortos antes de que termine el año.
+const ANIOS_TEMPORADA_LARGA_APARTE = [2014];
+function _esTemporadaLargaSlash(t) {
+  for (const txt of [t.Año, t.Competencia]) {
+    const m = String(txt || '').match(/\b(1[89]\d{2}|20\d{2})\s*[\/\-–]\s*(\d{4}|\d{2})\b/);
+    if (!m) continue;
+    const a = parseInt(m[1]);
+    let b = parseInt(m[2]);
+    if (m[2].length === 2) b = Math.floor(a / 100) * 100 + b;
+    if (b === a + 1) return true;
+  }
+  return false;
+}
+function claveTemporadaEq(t) {
+  const anio = obtenerAnioTemporada(t);
+  return (ANIOS_TEMPORADA_LARGA_APARTE.includes(Number(anio)) && _esTemporadaLargaSlash(t)) ? anio + '/larga' : String(anio);
+}
 // Tablas visibles: la de temporadas solo existe con una división elegida
 function clavesEqVisibles() {
   return Object.keys(EQST_CONFIG).filter(k => k !== 'temp' || (datosStatsEquipos.listas && datosStatsEquipos.listas.temp));
@@ -7603,7 +7621,7 @@ function renderEstadisticasEquipos() {
   // Año de cada temporada/torneo (para contar temporadas distintas en la división elegida;
   // dos torneos del mismo año, ej. Copa de la Liga + Liga Profesional, cuentan como UNA temporada)
   const anioPorTemporada = {};
-  if (filtro) temporadasArr.forEach(t => { anioPorTemporada[t.ID_Temporada] = obtenerAnioTemporada(t); });
+  if (filtro) temporadasArr.forEach(t => { anioPorTemporada[t.ID_Temporada] = claveTemporadaEq(t); });
 
   // Acumula las estadísticas de todos los partidos jugados. Si se pasa idMaximo, solo cuenta
   // los partidos con ID_Partido menor a ese número (ranking "de antes", para las flechas).
