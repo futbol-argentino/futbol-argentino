@@ -4826,6 +4826,7 @@ let _rivalesInfoTemp = {};
 // Nombre del torneo sin el año (ej: "Copa Argentina 2025" -> "Copa Argentina"), para agrupar todas sus ediciones
 function _nombreBaseTorneo(comp) {
   return String(comp || '')
+    .replace(/\b(torneo\s+)?argentino a\b/ig, 'Federal A') // el (Torneo) Argentino A es el mismo torneo que el Federal A (misma familia, no otro torneo)
     .replace(/\b(18|19|20)\d{2}(\s*[\/-]\s*\d{2,4})?\b/g, '')
     .replace(/\s{2,}/g, ' ')
     .replace(/[\s\-–·:,]+$/,'')
