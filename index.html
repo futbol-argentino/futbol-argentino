@@ -8682,8 +8682,16 @@ function _claveSinCampeon(nombre) {
 const _TORNEOS_SIN_CAMPEON_NORM = Object.fromEntries(
   Object.entries(TORNEOS_SIN_CAMPEON_MOTIVO).map(([k, v]) => [_claveSinCampeon(k), v])
 );
+// Años en los que se jugaron torneos cortos (para regularizar el calendario) que no entregaron campeón:
+// todo torneo de ese año sin campeón cargado se muestra en Campeones con el motivo de abajo.
+const ANIOS_TORNEO_CORTO_SIN_CAMPEON = [2014];
 function _infoSinCampeon(t) {
-  return _TORNEOS_SIN_CAMPEON_NORM[_claveSinCampeon(t.Competencia)] || null;
+  const manual = _TORNEOS_SIN_CAMPEON_NORM[_claveSinCampeon(t.Competencia)];
+  if (manual) return manual;
+  if (!t.Campeon && ANIOS_TORNEO_CORTO_SIN_CAMPEON.includes(anioTemporada(t))) {
+    return { motivo: 'Torneo corto sin campeón', division: null };
+  }
+  return null;
 }
 // Un torneo sin campeón solo se considera "en disputa" (torneo actual, todavía
 // jugándose) a partir de esta temporada; los anteriores sin campeón cargado se
