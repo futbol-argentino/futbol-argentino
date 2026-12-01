@@ -7591,8 +7591,16 @@ function _esTemporadaLargaSlash(t) {
   }
   return false;
 }
+// En los 70s/80s el Torneo Nacional también lo jugaban equipos que no eran de Primera División; el torneo "real" de Primera
+// era el Metropolitano. Jugar un Nacional no cuenta como una temporada en Primera (el resto de las estadísticas sí cuenta).
+function _esNacionalNoCuentaTemporada(t, anio) {
+  const div = String(t.Division || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  if (div !== 'primera division') return false;
+  return /torneo nacional(?!\s*b\b)/.test(_fmtNorm(t.Competencia)) && Number(anio) <= 1985;
+}
 function claveTemporadaEq(t) {
   const anio = obtenerAnioTemporada(t);
+  if (_esNacionalNoCuentaTemporada(t, anio)) return ''; // no cuenta como temporada en la división
   return (ANIOS_TEMPORADA_LARGA_APARTE.includes(Number(anio)) && _esTemporadaLargaSlash(t)) ? anio + '/larga' : String(anio);
 }
 // Tablas visibles: la de temporadas solo existe con una división elegida
@@ -7649,8 +7657,11 @@ function renderEstadisticasEquipos() {
       const SV = cuentaV ? stats[v] : nuevo();
       // Temporadas distintas jugadas en la división (la promoción entre categorías no cuenta como temporada)
       if (filtro && !esFasePromoInterdiv(p.Fase)) {
-        if (cuentaL) SL.anios.add(anioPorTemporada[p.ID_Temporada]);
-        if (cuentaV) SV.anios.add(anioPorTemporada[p.ID_Temporada]);
+        const claveTemp = anioPorTemporada[p.ID_Temporada];
+        if (claveTemp) {
+          if (cuentaL) SL.anios.add(claveTemp);
+          if (cuentaV) SV.anios.add(claveTemp);
+        }
       }
 
       const gl = parseInt(p.Goles_Local)||0, gv = parseInt(p.Goles_Visitante)||0;
@@ -7714,7 +7725,7 @@ function renderEstadisticasEquipos() {
       .sort((a,b) => (desc ? (b[1][key]-a[1][key] || b[1].pj-a[1].pj) : (a[1][key]-b[1][key] || b[1].pj-a[1].pj)) || tb(a,b))
       .map(([id,v]) => [id, v[key]]);
     const listaTemp = () => Object.entries(st)
-      .filter(([,v]) => v.pj > 0)
+      .filter(([,v]) => v.pj > 0 && v.anios.size > 0)
       .sort((a,b) => (b[1].anios.size - a[1].anios.size || b[1].pj - a[1].pj) || tb(a,b))
       .map(([id,v]) => [id, v.anios.size]);
     return {
