@@ -14675,10 +14675,13 @@ function renderMovimientosAscensoDescenso() {
     if (!ascensos.length && !descensos.length) return;
 
     const anio = obtenerAnioTemporada(t);
-    const anioLabel = anio || t.Año || '?';
+    // La temporada larga 2013/2014 va aparte de 2014 (se jugaron torneos cortos antes de que termine 2014)
+    const larga = !!anio && ANIOS_TEMPORADA_LARGA_APARTE.includes(Number(anio)) && _esTemporadaLargaSlash(t);
+    const anioNumMov = larga ? Number(anio) - 0.5 : (anio || 0);
+    const anioLabel = larga ? etiquetaAnioCamp(anioNumMov) : (anio || t.Año || '?');
     const division = (t.Division || divisionSinCampeon(t) || 'Sin categoría').trim();
 
-    if (!porAnio[anioLabel]) porAnio[anioLabel] = { anioLabel, anioNum: anio||0, divisiones: {} };
+    if (!porAnio[anioLabel]) porAnio[anioLabel] = { anioLabel, anioNum: anioNumMov, divisiones: {} };
     const divs = porAnio[anioLabel].divisiones;
     if (!divs[division]) divs[division] = { division, rango: rangoDivisionCampeones(t), torneos: {} };
     // Cada torneo de la división tiene sus propios ascensos y descensos (ej. Tercera División:
