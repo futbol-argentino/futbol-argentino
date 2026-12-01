@@ -8814,6 +8814,17 @@ function cargarCampeones() {
   filtrarCampeones();
 }
 
+// Año de una temporada en la pestaña Campeones: igual que anioTemporada, salvo que la temporada larga 2013/2014 va
+// aparte de 2014 (valor 2013.5, entre 2014 y 2013) porque en 2014 se jugaron torneos cortos antes de que termine el año.
+function anioCamp(t) {
+  const a = anioTemporada(t);
+  if (a !== null && ANIOS_TEMPORADA_LARGA_APARTE.includes(Number(a)) && _esTemporadaLargaSlash(t)) return Number(a) - 0.5;
+  return a;
+}
+function etiquetaAnioCamp(v) {
+  return Number.isInteger(v) ? String(v) : `${Math.floor(v)}/${Math.floor(v) + 1}`;
+}
+
 // Llena el <select> de año con los años en los que hay campeones cargados,
 // respetando el filtro de división activo, de más reciente a más antiguo.
 function cargarAniosCampeones() {
@@ -8823,13 +8834,13 @@ function cargarAniosCampeones() {
   const anios = [...new Set(
     temporadasArr
       .filter(t => (t.Campeon || esTorneoEnDisputa(t) || motivoSinCampeon(t)) && pasaFiltroDivisionCamp(t))
-      .map(t => anioTemporada(t))
+      .map(t => anioCamp(t))
       .filter(a => a !== null)
   )].sort((a,b) => b - a);
 
   selAnio.innerHTML = '<option value="">Todos los años</option>' +
-    anios.map(a => `<option value="${a}">${a}</option>`).join('');
-  selAnio.value = anios.includes(parseInt(anioActual)) ? anioActual : '';
+    anios.map(a => `<option value="${a}">${etiquetaAnioCamp(a)}</option>`).join('');
+  selAnio.value = anios.includes(Number(anioActual)) ? anioActual : '';
 }
 
 // Navega al año anterior/siguiente que tenga campeones cargados (respetando la división elegida)
@@ -8838,7 +8849,7 @@ function navegarAnioCampeones(delta) {
   const anios = [...selAnio.options].map(o => o.value).filter(v => v !== '').map(Number).sort((a,b)=>b-a);
   if (!anios.length) return;
 
-  const actual = selAnio.value ? parseInt(selAnio.value) : null;
+  const actual = selAnio.value ? Number(selAnio.value) : null;
   let idx;
   if (actual === null) {
     idx = 0; // desde "Todos los años", cualquier flecha arranca por el año más reciente
@@ -8890,9 +8901,9 @@ function filtrarCampeones() {
     if (!pasaFiltroDivisionCamp(t)) return false;
     if (buscar && !(t.Competencia||'').toLowerCase().includes(buscar) && !(t.Campeon||'').toLowerCase().includes(buscar)) return false;
     return true;
-  }).map(t => ({ t, anio: anioTemporada(t) }));
+  }).map(t => ({ t, anio: anioCamp(t) }));
 
-  if (anioSel) lista = lista.filter(x => x.anio === parseInt(anioSel));
+  if (anioSel) lista = lista.filter(x => x.anio === Number(anioSel));
 
   // Familia de torneo (sin año ni Transición/Apertura/Clausura) para agrupar torneos hermanos.
   const _famCamp = (x) => _nombreBaseTorneo(x.t.Competencia)
@@ -8945,7 +8956,7 @@ function filtrarCampeones() {
       btnPrev.disabled = aniosDisponibles.length === 0;
       btnNext.disabled = aniosDisponibles.length === 0;
     } else {
-      const idx = aniosDisponibles.indexOf(parseInt(anioSel));
+      const idx = aniosDisponibles.indexOf(Number(anioSel));
       btnNext.disabled = idx <= 0;                              // no hay año más reciente
       btnPrev.disabled = idx === -1 || idx >= aniosDisponibles.length - 1; // no hay año más antiguo
     }
@@ -8984,7 +8995,7 @@ function filtrarCampeones() {
       : iconoGenerico;
     // Torneo suspendido por la pandemia y sin foto de trofeo: icono de virus como portada.
     const virusPortada = `<img src="${ICONO_VIRUS_PANDEMIA}" style="width:96px;height:96px;object-fit:contain;" loading="lazy" decoding="async" alt="Suspendido por la pandemia">`;
-    const imgTrofeo = (!foto && motivo)
+    const imgTrofeo = (!foto && motivo && /pandemia/i.test(motivo))
       ? virusPortada
       : foto
       ? `<img src="${foto}" class="camp-foto" loading="lazy" decoding="async" alt="${t.Competencia}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{innerHTML:'🏆',style:'${iconoGenericoStyle}'}))">`
@@ -9045,7 +9056,7 @@ function filtrarCampeones() {
       </div>` : '';
       return `${separadorAmateur}
       <div style="display:flex;align-items:center;gap:10px;margin:${grupos.indexOf(g)===0?'0':'28px'} 0 14px;">
-        <div style="font-family:var(--fuente-titulo);font-size:22px;letter-spacing:1px;color:var(--celeste);">${g.anio ?? 'Sin año'}</div>
+        <div style="font-family:var(--fuente-titulo);font-size:22px;letter-spacing:1px;color:var(--celeste);">${g.anio != null ? etiquetaAnioCamp(g.anio) : 'Sin año'}</div>
         <div style="flex:1;height:1px;background:var(--borde);"></div>
         <div style="font-size:12px;color:var(--texto-3);">${g.items.length} torneo${g.items.length===1?'':'s'}</div>
       </div>
