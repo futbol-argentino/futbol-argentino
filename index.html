@@ -14016,11 +14016,11 @@ function renderLineaTiempoEquipo(equipoId) {
     else if (reg.subcampeon) { dotColor = '#C0C0C0'; dotBg = 'rgba(192,192,192,0.15)'; icono = '🥈'; etiqueta = 'SUBCAMPEÓN'; }
     else if (reg.promovido) { dotColor = 'var(--verde)'; dotBg = 'rgba(74,222,128,0.15)'; icono = '▲'; etiqueta = 'PROMOVIDO'; }
 
-    // Si además del hito principal también descendió/ascendió (raro pero posible), lo mostramos como badge secundario
+    // Si además del hito principal también ascendió/descendió en el mismo año (ej. ascendió y descendió en el mismo año), lo mostramos como badge secundario
     const extraBadges = [];
-    if (reg.campeon && reg.ascenso) extraBadges.push(`<span style="font-size:10px;background:rgba(74,222,128,0.15);color:var(--verde);padding:2px 7px;border-radius:5px;border:1px solid rgba(74,222,128,0.35);font-weight:700;">▲ ASCENSO</span>`);
+    if (reg.ascenso && etiqueta !== 'ASCENSO') extraBadges.push(`<span style="font-size:10px;background:rgba(74,222,128,0.15);color:var(--verde);padding:2px 7px;border-radius:5px;border:1px solid rgba(74,222,128,0.35);font-weight:700;">▲ ASCENSO</span>`);
     if (reg.promovido && etiqueta !== 'PROMOVIDO') extraBadges.push(BADGE_PROMOVIDO);
-    if (reg.campeon && reg.descenso) extraBadges.push(`<span style="font-size:10px;background:rgba(244,63,94,0.15);color:var(--rojo);padding:2px 7px;border-radius:5px;border:1px solid rgba(244,63,94,0.35);font-weight:700;">▼ DESCENSO</span>`);
+    if (reg.descenso && etiqueta !== 'DESCENSO') extraBadges.push(`<span style="font-size:10px;background:rgba(244,63,94,0.15);color:var(--rojo);padding:2px 7px;border-radius:5px;border:1px solid rgba(244,63,94,0.35);font-weight:700;">▼ DESCENSO</span>`);
 
     // Hueco respecto al año siguiente más reciente en la lista (posible paso por otra categoría o falta de datos)
     const anterior = anios[i-1]; // más reciente
