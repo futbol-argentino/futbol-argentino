@@ -2229,18 +2229,28 @@ header::after{animation:none;height:4px;background:var(--azul)}
           Equipos que ascienden y descienden en cada categoría, temporada por temporada.
         </div>
         <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:14px;">
-          <div class="filtro-grupo" style="min-width:160px;">
+          <div id="mov-grupo-anio" class="filtro-grupo" style="min-width:160px;">
             <label class="filtro-label">Año</label>
             <select id="mov-filtro-anio" class="filtro-select" onchange="renderMovimientosAscensoDescenso()">
               <option value="">Todos los años</option>
             </select>
           </div>
-          <div class="filtro-grupo" style="flex:0 0 auto;">
+          <div id="mov-grupo-nav" class="filtro-grupo" style="flex:0 0 auto;">
             <label class="filtro-label">&nbsp;</label>
             <div style="display:flex;gap:6px;">
               <button id="mov-anio-prev" class="btn-volver" onclick="navegarAnioMovimientos(-1)" title="Año anterior">← Año</button>
               <button id="mov-anio-next" class="btn-volver" onclick="navegarAnioMovimientos(1)" title="Año siguiente">Año →</button>
             </div>
+          </div>
+          <div id="mov-grupo-division" class="filtro-grupo" style="min-width:220px;display:none;">
+            <label class="filtro-label">División</label>
+            <select id="mov-tabla-filtro-division" class="filtro-select" onchange="movTablaPag={asc:1,desc:1};renderMovimientosAscensoDescenso()">
+              <option value="">Todas las divisiones</option>
+            </select>
+          </div>
+          <div class="filtro-grupo" style="flex:0 0 auto;">
+            <label class="filtro-label">&nbsp;</label>
+            <button id="mov-btn-tabla" class="btn-volver" onclick="toggleMovTabla()" title="Ranking histórico de ascensos y descensos">📊 Tabla</button>
           </div>
         </div>
       </div>
@@ -7526,18 +7536,13 @@ function _claveFiltroDivStats(t) {
 
 // Llena el <select> de división con las divisiones en las que efectivamente se disputaron
 // temporadas/torneos (campo Division de TEMPORADAS.csv), no con la división actual del equipo.
-function llenarFiltroDivisionEquiposStats() {
-  const sel = document.getElementById('stats-eq-filtro-division');
-  if (!sel || sel.dataset.cargado) return;
+// Opciones del filtro de división (iguales en Estadísticas > Equipos y en la tabla de Ascensos y Descensos)
+function opcionesDivisionStats() {
+  const out = [];
   const divsEnCSV = new Set(temporadasArr.map(t => t.Division).filter(Boolean));
   const divsOrdenadas = DIVISIONES_ORDEN.filter(d => divsEnCSV.has(d));
   divsEnCSV.forEach(d => { if (!DIVISIONES_ORDEN.includes(d)) divsOrdenadas.push(d); });
-  const agregar = (valor, texto) => {
-    const opt = document.createElement('option');
-    opt.value = valor;
-    opt.textContent = texto;
-    sel.appendChild(opt);
-  };
+  const agregar = (valor, texto) => out.push({ valor, texto });
   divsOrdenadas.forEach(div => {
     // Tercera División se divide en sus dos torneos: Primera B Metropolitana y Federal A
     if (_esTerceraDivStats(div)) {
@@ -7559,6 +7564,17 @@ function llenarFiltroDivisionEquiposStats() {
     if (_hoyNorm(div) === 'cuarta division') { agregar(div, 'Primera C'); return; }
     const cfg = DIVISIONES_CONFIG[div] || {};
     agregar(div, cfg.label || div);
+  });
+  return out;
+}
+function llenarFiltroDivisionEquiposStats() {
+  const sel = document.getElementById('stats-eq-filtro-division');
+  if (!sel || sel.dataset.cargado) return;
+  opcionesDivisionStats().forEach(({ valor, texto }) => {
+    const opt = document.createElement('option');
+    opt.value = valor;
+    opt.textContent = texto;
+    sel.appendChild(opt);
   });
   sel.dataset.cargado = '1';
 }
@@ -14697,9 +14713,108 @@ const BADGE_PROMOVIDO = `<span style="font-size:10px;background:rgba(74,222,128,
 // Se agrupa por AÑO → CATEGORÍA (división) → torneo, así se ve de qué categoría
 // sale cada equipo que asciende o desciende (los movimientos de cada fila de
 // TEMPORADAS.csv pertenecen a la división de esa fila).
+// ── Tabla histórica de ascensos y descensos ──
+let movVistaTabla = false;
+let movTablaPag = { asc: 1, desc: 1 };
+const POR_PAG_MOV = 20;
+
+function toggleMovTabla() {
+  movVistaTabla = !movVistaTabla;
+  movTablaPag = { asc: 1, desc: 1 };
+  aplicarModoMov();
+  renderMovimientosAscensoDescenso();
+}
+// Muestra los controles que corresponden a cada modo (por temporada / tabla)
+function aplicarModoMov() {
+  const set = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? '' : 'none'; };
+  set('mov-grupo-anio', !movVistaTabla);
+  set('mov-grupo-nav', !movVistaTabla);
+  set('mov-grupo-division', movVistaTabla);
+  const btn = document.getElementById('mov-btn-tabla');
+  if (btn) btn.textContent = movVistaTabla ? '📅 Por temporada' : '📊 Tabla';
+  const sel = document.getElementById('mov-tabla-filtro-division');
+  if (movVistaTabla && sel && !sel.dataset.cargado) {
+    opcionesDivisionStats().forEach(({ valor, texto }) => {
+      const opt = document.createElement('option');
+      opt.value = valor; opt.textContent = texto;
+      sel.appendChild(opt);
+    });
+    sel.dataset.cargado = '1';
+  }
+}
+
+function cambiarPaginaMovTabla(k, pag) {
+  movTablaPag[k] = pag;
+  renderTablaMovimientos();
+}
+
+// Ranking de equipos con más ascensos / descensos en la historia (por división o en general)
+function renderTablaMovimientos() {
+  const cont = document.getElementById('movimientos-lista');
+  if (!cont) return;
+  const filtro = document.getElementById('mov-tabla-filtro-division')?.value || '';
+  const extintos = new Set(equiposArr.filter(e => e.Division === 'Extintos').map(e => String(e.ID_Equipo)));
+
+  const conteo = { asc: {}, desc: {} };
+  temporadasArr.forEach(t => {
+    // La división de un ascenso/descenso es la del torneo del que sale el equipo
+    if (filtro && _claveFiltroDivStats(t) !== filtro) return;
+    [['asc', t.Ascensos], ['desc', t.Descensos]].forEach(([k, txt]) => {
+      String(txt || '').split(';').map(x => x.trim()).filter(Boolean).forEach(nombre => {
+        const id = idEquipoPorNombre(nombre);
+        if (id && extintos.has(String(id))) return;
+        const clave = id ? 'id:' + id : 'n:' + _normEqPromo(nombre);
+        if (!conteo[k][clave]) conteo[k][clave] = { id, nombre: id ? (equipos[id] || nombre) : nombre, n: 0 };
+        conteo[k][clave].n++;
+      });
+    });
+  });
+
+  const cfgs = [
+    { k: 'asc',  titulo: '▲ Más Ascensos',  color: 'var(--verde)' },
+    { k: 'desc', titulo: '▼ Más Descensos', color: 'var(--rojo)' },
+  ];
+  cont.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start;">` +
+    cfgs.map(({ k, titulo, color }) => {
+      const lista = Object.values(conteo[k]).sort((a, b) => (b.n - a.n) || a.nombre.localeCompare(b.nombre));
+      // Posición con empates (1, 2, 2, 4...)
+      let posPrev = 0, nPrev = null;
+      lista.forEach((r, i) => { r.pos = (r.n === nPrev) ? posPrev : i + 1; posPrev = r.pos; nPrev = r.n; });
+      const total = lista.length;
+      const totalPags = Math.ceil(total / POR_PAG_MOV) || 1;
+      const pag = Math.min(movTablaPag[k], totalPags);
+      const inicio = (pag - 1) * POR_PAG_MOV;
+      const filas = lista.slice(inicio, inicio + POR_PAG_MOV).map(r => {
+        const esc = ESCUDOS[r.nombre] ? `<img src="${ESCUDOS[r.nombre]}" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display='none'">` : '';
+        const click = r.id ? ` style="cursor:pointer;" onclick="verDetalleEquipo('${r.id}');cambiarDetalleTab('linea')"` : '';
+        return `<tr${click}>
+          <td style="padding:8px 12px;color:var(--texto-3);font-size:13px;width:36px;">${r.pos}</td>
+          <td style="padding:8px 12px;"><div style="display:flex;align-items:center;gap:8px;">${esc}<span style="font-size:13px;font-weight:600;">${r.nombre}</span></div></td>
+          <td style="text-align:center;font-family:var(--fuente-titulo);font-size:18px;color:${color};width:70px;">${r.n}</td>
+        </tr>`;
+      }).join('');
+      const paginacion = totalPags > 1 ? `
+        <div class="paginacion">
+          <button class="pag-btn" onclick="cambiarPaginaMovTabla('${k}',${pag - 1})" ${pag === 1 ? 'disabled' : ''}>← Anterior</button>
+          <span class="pag-info">Página ${pag} de ${totalPags}</span>
+          <button class="pag-btn" onclick="cambiarPaginaMovTabla('${k}',${pag + 1})" ${pag === totalPags ? 'disabled' : ''}>Siguiente →</button>
+        </div>` : '';
+      return `<div class="tabla-wrapper">
+        <div class="tabla-header"><div class="tabla-titulo">${titulo}</div><div class="tabla-count">${total} equipos</div></div>
+        <div class="tabla-scroll scroll-forzado"><table style="width:100%;border-collapse:collapse;min-width:280px;">
+          <thead><tr><th style="width:36px;">#</th><th>Equipo</th><th style="text-align:center;width:70px;">Cant.</th></tr></thead>
+          <tbody>${filas || `<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--texto-3);">Sin datos</td></tr>`}</tbody>
+        </table></div>
+        ${paginacion}
+      </div>`;
+    }).join('') + `</div>
+    <div style="text-align:center;font-size:12px;color:var(--texto-3);margin-top:14px;">Se cuenta en la división de la que sale el equipo. Los equipos extintos no se muestran.</div>`;
+}
+
 function renderMovimientosAscensoDescenso() {
   const cont = document.getElementById('movimientos-lista');
   if (!cont) return;
+  if (movVistaTabla) { renderTablaMovimientos(); return; }
 
   const porAnio = {};
   temporadasArr.forEach(t => {
