@@ -3539,12 +3539,32 @@ const ESCUDOS = {
 
 let partidos = [], equipos = {}, temporadas = {};
 let jugadoresData = {}; // nombre → { equipoId → Set(ID_Partido) }
-// Vos cargás los partidos por ID_Partido ascendente. Este es el último ID que ya estaba
-// cargado al armar esta función: las tablas de Estadísticas comparan la posición de cada
-// jugador usando SOLO los partidos hasta este ID ("antes") contra la posición usando TODOS
-// los partidos ("ahora"), para mostrar cuánto subió/bajó con lo que se fue agregando después.
-// Para "reiniciar" el punto de comparación más adelante, alcanza con subir este número.
-const ID_PARTIDO_CORTE_STATS = 377;
+// ── Flechitas ▲/▼ de posiciones (AUTOMÁTICAS) ──
+// Todas las tablas que muestran flechitas (Estadísticas de jugadores y de equipos, Historial vs
+// Rivales y los rankings de Estadios) comparan el ranking de AHORA (con todos los partidos
+// jugados) contra el ranking de ANTES del último partido cargado. Como vos cargás los partidos
+// con ID_Partido ascendente, el "último partido cargado" es el jugado con mayor ID: cada vez
+// que subís un partido nuevo, ese pasa a ser el último y las flechitas se recalculan solas
+// (mostrando cuánto movió ESE partido), sin tocar ningún número en el código.
+// Si alguna vez cargás varios partidos juntos y querés que las flechitas reflejen todo ese
+// lote, subí ULTIMOS_PARTIDOS_PARA_FLECHAS (ej: 3 = comparar contra antes de los últimos 3).
+const ULTIMOS_PARTIDOS_PARA_FLECHAS = 1;
+let _corteFlechasCache = { n: -1, id: 0 };
+function idCorteFlechas() {
+  if (_corteFlechasCache.n === partidos.length) return _corteFlechasCache.id;
+  const ids = [];
+  for (const p of partidos) {
+    if (!esPartidoJugado(p)) continue; // los placeholders del fixture (sin resultado) no cuentan
+    const id = parseInt(p.ID_Partido);
+    if (!isNaN(id)) ids.push(id);
+  }
+  ids.sort((a, b) => b - a);
+  const corte = ids.length ? ids[Math.min(ULTIMOS_PARTIDOS_PARA_FLECHAS, ids.length) - 1] : 0;
+  _corteFlechasCache = { n: partidos.length, id: corte };
+  return corte;
+}
+// Un partido es "anterior" (cuenta para el ranking de ANTES) si su ID es menor al corte.
+function esAnteriorAlCorteFlechas(p) { return Number(p.ID_Partido) < idCorteFlechas(); }
 let equiposArr = [], temporadasArr = [];
 let posicionesData = [];
 let promediosData = [];
@@ -4924,11 +4944,9 @@ function cambioFiltroRivalesDivision() {
   recalcularRivales();
 }
 
-// Las flechitas ▲/▼ de la tabla de rivales cuentan cuántos puestos subió o bajó cada rival por los partidos jugados
-// A PARTIR de este ID (inclusive: el partido con este ID es el primero que cuenta). Se compara la tabla con TODOS los
-// partidos contra la tabla con solo los partidos ANTERIORES a este ID. Cada columna tiene su propia posición
-// (la de PJ es distinta de la de PG, etc.). Para "reiniciar" el punto de comparación, alcanza con subir este número.
-const ID_PARTIDO_CORTE_RIVALES = 50829;
+// Las flechitas ▲/▼ de la tabla de rivales comparan la tabla con TODOS los partidos contra la tabla con solo
+// los partidos ANTERIORES al último partido cargado (ver idCorteFlechas). Cada columna tiene su propia posición
+// (la de PJ es distinta de la de PG, etc.).
 let _rivalesAntesLista = [];
 
 // Estadísticas por rival (PJ, PG, PE, PP, GF, GC, DG, Diferencia) para una lista de partidos del equipo `id`
@@ -4977,10 +4995,10 @@ function recalcularRivales() {
     return true;
   });
 
-  // Lista "ahora" (todos los partidos) y lista "antes" (solo los ANTERIORES a ID_PARTIDO_CORTE_RIVALES),
+  // Lista "ahora" (todos los partidos) y lista "antes" (solo los ANTERIORES al último partido cargado),
   // con los mismos filtros de División / Torneo, para poder comparar posiciones.
   _rivalesLista = armarListaRivales(filtrados, id);
-  _rivalesAntesLista = armarListaRivales(filtrados.filter(p => Number(p.ID_Partido) < ID_PARTIDO_CORTE_RIVALES), id);
+  _rivalesAntesLista = armarListaRivales(filtrados.filter(esAnteriorAlCorteFlechas), id);
   _rivalesPag = 0;
   aplicarOrdenRivales();
   renderRivalesPagina();
@@ -7257,12 +7275,10 @@ function renderTablaStat(tipo) {
 }
 
 // Recalcula la posición (1-based) de cada jugador en cada tabla de Estadísticas, pero usando
-// solo los partidos hasta ID_PARTIDO_CORTE_STATS (inclusive) — el estado "antes". Como los
-// partidos se cargan con ID ascendente, cualquier partido con ID mayor al corte es "nuevo"
-// automáticamente, sin necesidad de tocar nada cada vez que se agregan más.
+// solo los partidos ANTERIORES al último partido cargado (ver idCorteFlechas) — el estado "antes".
 function calcularPosicionesAntes(equipoId, filtroNac) {
   const resultado = { goleadores:{}, gc:{}, amonestados:{}, expulsados:{}, pj:{}, doblete:{}, hattrick:{}, poker:{}, repoker:{}, doblehattrick:{}, siete:{} };
-  const partidosAntes = partidos.filter(p => Number(p.ID_Partido) <= ID_PARTIDO_CORTE_STATS);
+  const partidosAntes = partidos.filter(esAnteriorAlCorteFlechas);
   if (!partidosAntes.length) return resultado;
 
   // PJ primero, porque ahora es el criterio de desempate del resto de las tablas
@@ -7441,9 +7457,8 @@ function renderEstadisticas() {
       return true;
     });
 
-  // Posiciones de cada tabla según el último SnapshotEstadisticas.json subido al repo, para
-  // mostrar cuánto subió/bajó cada jugador desde ese snapshot (mismo resultado para cualquier
-  // visitante, no depende del navegador de cada uno).
+  // Posiciones de cada tabla ANTES del último partido cargado, para mostrar cuánto subió/bajó
+  // cada jugador con ese partido (mismo resultado para cualquier visitante).
   datosStats.posAntes = calcularPosicionesAntes(equipoId, filtroNac);
 
   // Buscar todas las apariciones del jugador buscado en cada tabla (ya con los datos completos
@@ -7652,9 +7667,8 @@ function clavesEqVisibles() {
   return Object.keys(EQST_CONFIG).filter(k => k !== 'temp' || (datosStatsEquipos.listas && datosStatsEquipos.listas.temp));
 }
 let paginasEq = { temp:1, pj:1, pg:1, pe:1, pp:1, gf:1, gc:1, amon:1, expu:1, gcEq:1 };
-// Las flechas de movimiento comparan el ranking actual contra el ranking que había ANTES de este partido
-// (se cuentan solo los partidos con ID_Partido menor a este número).
-const EQST_ID_PARTIDO_BASE = 60331;
+// Las flechas de movimiento comparan el ranking actual contra el ranking que había ANTES del último
+// partido cargado (se cuentan solo los partidos con ID_Partido menor a idCorteFlechas()).
 let datosStatsEquipos = { stats:{}, listas:{}, posBase:{}, hayBase:false };
 
 // Calcula y renderiza las tablas de estadísticas por equipo (PG, PE, PP, GF, GC, DG, tarjetas, etc.),
@@ -7750,7 +7764,7 @@ function renderEstadisticasEquipos() {
   };
 
   const stats = acumular(null);
-  const statsBase = acumular(EQST_ID_PARTIDO_BASE);
+  const statsBase = acumular(idCorteFlechas());
 
   if (Object.keys(stats).length === 0) {
     container.innerHTML = '<div style="background:var(--fondo-2);border:1px solid var(--borde);border-radius:14px;text-align:center;padding:40px;color:var(--texto-3);">Sin datos de partidos para esta división.</div>';
@@ -7783,7 +7797,7 @@ function renderEstadisticasEquipos() {
   datosStatsEquipos.stats = stats;
   datosStatsEquipos.listas = armarListas(stats);
 
-  // Posición de cada equipo en cada tabla ANTES del partido EQST_ID_PARTIDO_BASE
+  // Posición de cada equipo en cada tabla ANTES del último partido cargado
   const listasBase = armarListas(statsBase);
   datosStatsEquipos.hayBase = Object.keys(statsBase).length > 0;
   datosStatsEquipos.posBase = {};
@@ -7824,7 +7838,7 @@ function renderTablaStatEquipo(key) {
   const filas = slice.map(([id, val], i) => {
     const nombre = equipos[id] || id;
     const esc = ESCUDOS[nombre] ? `<img src="${ESCUDOS[nombre]}" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display='none'">` : '';
-    // Flecha: posiciones que subió/bajó respecto del ranking previo al partido EQST_ID_PARTIDO_BASE
+    // Flecha: posiciones que subió/bajó respecto del ranking previo al último partido cargado
     const posAhora = inicio + i + 1;
     const posAntes = (datosStatsEquipos.posBase[key] || {})[id];
     let mov = '';
@@ -13509,9 +13523,9 @@ function filaRankingEstadioEquipoPJ(i, id, pj, cambio) {
 }
 
 // Igual que en Estadísticas: posición de cada jugador/equipo en las 4 tablas del estadio,
-// pero usando solo los partidos con ID hasta ID_PARTIDO_CORTE_STATS (el "antes" automático).
+// pero usando solo los partidos anteriores al último partido cargado (el "antes" automático).
 function posicionesAntesEstadio(partidosJugados) {
-  const antes = partidosJugados.filter(p => Number(p.ID_Partido) <= ID_PARTIDO_CORTE_STATS);
+  const antes = partidosJugados.filter(esAnteriorAlCorteFlechas);
   const pos = { pj: {}, goleadores: {}, equiposPJ: {}, equiposGoles: {}, equiposGanados: {} };
   partidosJugadosPorJugadorEnPartidos(antes).forEach(([nombre], idx) => { pos.pj[nombre] = idx + 1; });
   golesPorJugadorEnPartidos(antes).forEach(([nombre], idx) => { pos.goleadores[nombre] = idx + 1; });
