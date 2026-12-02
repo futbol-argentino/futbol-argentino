@@ -1,0 +1,48 @@
+# Guarda en CorteFlechas.json hasta qué ID_Partido llegaba Partidos.csv ANTES de cada subida,
+# para que las flechitas ▲/▼ de la web muestren todo lo que se cargó desde la actualización anterior.
+name: Actualizar corte de flechitas
+
+on:
+  push:
+    paths:
+      - 'Partidos.csv'   # no se dispara con el commit del propio CorteFlechas.json
+
+permissions:
+  contents: write
+
+jobs:
+  corte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Calcular último ID jugado de la versión anterior
+        run: |
+          python3 - <<'PY'
+          import csv, io, json, subprocess, os
+          before = os.environ.get('BEFORE', '')
+          try:
+              raw = subprocess.check_output(['git', 'show', f'{before}:Partidos.csv'])
+          except Exception:
+              raw = b''   # primera subida o sin versión anterior
+          maxid = 0
+          if raw:
+              for r in csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))):
+                  if (r.get('Goles_Local') or '').strip() == '' or (r.get('Goles_Visitante') or '').strip() == '':
+                      continue  # placeholders del fixture sin resultado
+                  try: maxid = max(maxid, int(r['ID_Partido']))
+                  except Exception: pass
+          json.dump({'ultimo_id_anterior': maxid}, open('CorteFlechas.json', 'w'))
+          print('ultimo_id_anterior =', maxid)
+          PY
+        env:
+          BEFORE: ${{ github.event.before }}
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add CorteFlechas.json
+          git diff --cached --quiet || (git commit -m "Actualizar corte de flechitas" && git push)
