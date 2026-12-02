@@ -3267,6 +3267,33 @@ const ESCUDOS = {
   'Comisión de Actividades Infantiles':'escudos/comision_de_actividades_infantiles.png',
   'Alianza de Cutral Có':'escudos/alianza_de_cutral_co.png',
   'Unión de Mar del Plata':'escudos/union_de_mar_del_plata.png',
+  'Racing de Trelew':'escudos/racing_de_trelew.png',
+  'Jorge Newbery de Venado Tuerto':'escudos/jorge_newbery_de_venado_tuerto.png',
+  'Central Goya':'escudos/central_goya.png',
+  'Deportivo Curupay':'escudos/deportivo_curupay.png',
+  'Coronel Aguirre':'escudos/coronel_aguirre.png',
+  'Argentino Quilmes de Rafaela':'escudos/argentino_quilmes_de_rafaela.png',
+  'Jorge Ross':'escudos/jorge_ross.png',
+  'Tiro y Gimnasia':'escudos/tiro_y_gimnasia.png',
+  'Río Dorado':'escudos/rio_dorado.png',
+  'Libertad de Campo Santo':'escudos/libertad_de_campo_santo.png',
+  'Unión Guemes':'escudos/union_guemes.png',
+  'Atletico Adelante':'escudos/atletico_adelante.png',
+  'Sportivo Fernández':'escudos/sportivo_fernandez.png',
+  'Defensores de La Boca':'escudos/defensores_de_la_boca.png',
+  'Independiente de La Rioja':'escudos/independiente_de_la_rioja.png',
+  'Deportivo Montecaseros':'escudos/deportivo_montecaseros.png',
+  'Leonardo Murialdo':'escudos/leonardo_murialdo.png',
+  'Andes FC':'escudos/andes_fc.png',
+  'San Martin de Monte Comán':'escudos/san_martin_de_monte_coman.png',
+  'Villa Congreso':'escudos/villa_congreso.png',
+  'Deportivo Patagones':'escudos/deportivo_patagones.png',
+  'Petrolero Austral':'escudos/petrolero_austral.png',
+  'Boca Río Gallegos':'escudos/boca_rio_gallegos.png',
+  'Estudiantes Unidos':'escudos/estudiantes_unidos.png',
+  'Círculo Italiano':'escudos/circulo_italiano.png',
+  'Defensores de Buena Parada':'escudos/defensores_de_buena_parada.png',
+  'Tres Algarrobos':'escudos/tres_algarrobos.png',
   'Textil Mandiyú':'escudos/textil_mandiyu.png',
   'Ferroviario Corrientes':'escudos/ferroviario_corrientes.png',
   'Atletico Laguna Blanca':'escudos/atletico_laguna_blanca.png',
@@ -14777,9 +14804,8 @@ function renderTablaMovimientos() {
   cont.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start;">` +
     cfgs.map(({ k, titulo, color }) => {
       const lista = Object.values(conteo[k]).sort((a, b) => (b.n - a.n) || a.nombre.localeCompare(b.nombre));
-      // Posición con empates (1, 2, 2, 4...)
-      let posPrev = 0, nPrev = null;
-      lista.forEach((r, i) => { r.pos = (r.n === nPrev) ? posPrev : i + 1; posPrev = r.pos; nPrev = r.n; });
+      // Posición correlativa (1, 2, 3...), igual que las tablas de Estadísticas; los empates se ordenan alfabéticamente
+      lista.forEach((r, i) => { r.pos = i + 1; });
       const total = lista.length;
       const totalPags = Math.ceil(total / POR_PAG_MOV) || 1;
       const pag = Math.min(movTablaPag[k], totalPags);
