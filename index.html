@@ -3540,26 +3540,40 @@ const ESCUDOS = {
 let partidos = [], equipos = {}, temporadas = {};
 let jugadoresData = {}; // nombre → { equipoId → Set(ID_Partido) }
 // ── Flechitas ▲/▼ de posiciones (AUTOMÁTICAS) ──
-// Todas las tablas que muestran flechitas (Estadísticas de jugadores y de equipos, Historial vs
-// Rivales y los rankings de Estadios) comparan el ranking de AHORA (con todos los partidos
-// jugados) contra el ranking de ANTES del último partido cargado. Como vos cargás los partidos
-// con ID_Partido ascendente, el "último partido cargado" es el jugado con mayor ID: cada vez
-// que subís un partido nuevo, ese pasa a ser el último y las flechitas se recalculan solas
-// (mostrando cuánto movió ESE partido), sin tocar ningún número en el código.
-// Si alguna vez cargás varios partidos juntos y querés que las flechitas reflejen todo ese
-// lote, subí ULTIMOS_PARTIDOS_PARA_FLECHAS (ej: 3 = comparar contra antes de los últimos 3).
-const ULTIMOS_PARTIDOS_PARA_FLECHAS = 1;
+// Todas las tablas con flechitas (Estadísticas de jugadores y de equipos, Historial vs Rivales y los
+// rankings de Estadios) comparan el ranking de AHORA (todos los partidos jugados) contra el ranking
+// de ANTES de la última actualización, es decir, contra los partidos que ya estaban cargados la vez
+// anterior que subiste partidos. Todo lo que cargaste desde entonces es lo que mueve las flechas.
+//
+// El "hasta qué ID llegaba la vez anterior" lo guarda CorteFlechas.json (un archivo de una línea,
+// {"ultimo_id_anterior": 12345}) que actualiza solo el workflow de GitHub en cada subida de
+// Partidos.csv. Si ese archivo no existe todavía, se usa como respaldo el último partido cargado.
+let corteFlechasArchivo = null; // ultimo_id_anterior leído de CorteFlechas.json (null = no hay archivo)
 let _corteFlechasCache = { n: -1, id: 0 };
+async function cargarCorteFlechas() {
+  try {
+    const res = await fetch('CorteFlechas.json?v=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const j = await res.json();
+    const n = parseInt(j && j.ultimo_id_anterior);
+    if (!isNaN(n)) { corteFlechasArchivo = n; _corteFlechasCache = { n: -1, id: 0 }; }
+  } catch (e) { /* sin CorteFlechas.json: se usa el respaldo */ }
+}
+// Devuelve el ID de corte EXCLUSIVO: cuentan para el ranking de "antes" los partidos con ID menor.
 function idCorteFlechas() {
   if (_corteFlechasCache.n === partidos.length) return _corteFlechasCache.id;
-  const ids = [];
-  for (const p of partidos) {
-    if (!esPartidoJugado(p)) continue; // los placeholders del fixture (sin resultado) no cuentan
-    const id = parseInt(p.ID_Partido);
-    if (!isNaN(id)) ids.push(id);
+  let corte;
+  if (corteFlechasArchivo !== null) {
+    corte = corteFlechasArchivo + 1; // los partidos con ID <= ultimo_id_anterior ya estaban cargados
+  } else {
+    // Respaldo: solo el último partido jugado (los placeholders del fixture sin resultado no cuentan)
+    corte = 0;
+    for (const p of partidos) {
+      if (!esPartidoJugado(p)) continue;
+      const id = parseInt(p.ID_Partido);
+      if (!isNaN(id) && id > corte) corte = id;
+    }
   }
-  ids.sort((a, b) => b - a);
-  const corte = ids.length ? ids[Math.min(ULTIMOS_PARTIDOS_PARA_FLECHAS, ids.length) - 1] : 0;
   _corteFlechasCache = { n: partidos.length, id: corte };
   return corte;
 }
@@ -3613,7 +3627,8 @@ async function cargarDatos() {
     const [csvP, csvE, csvT] = await Promise.all([
       fetchWithCache(URL_PARTIDOS),
       fetchWithCache(URL_EQUIPOS),
-      fetchWithCache(URL_TEMPORADAS)
+      fetchWithCache(URL_TEMPORADAS),
+      cargarCorteFlechas() // nunca falla: si no hay archivo, usa el respaldo
     ]);
 
     equiposArr = csvToArray(csvE);
@@ -7275,7 +7290,7 @@ function renderTablaStat(tipo) {
 }
 
 // Recalcula la posición (1-based) de cada jugador en cada tabla de Estadísticas, pero usando
-// solo los partidos ANTERIORES al último partido cargado (ver idCorteFlechas) — el estado "antes".
+// solo los partidos que ya estaban cargados en la actualización anterior (ver idCorteFlechas) — el estado "antes".
 function calcularPosicionesAntes(equipoId, filtroNac) {
   const resultado = { goleadores:{}, gc:{}, amonestados:{}, expulsados:{}, pj:{}, doblete:{}, hattrick:{}, poker:{}, repoker:{}, doblehattrick:{}, siete:{} };
   const partidosAntes = partidos.filter(esAnteriorAlCorteFlechas);
