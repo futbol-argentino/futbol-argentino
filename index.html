@@ -832,6 +832,8 @@ table.tabla-partidos-fija th:nth-child(5),table.tabla-partidos-fija td:nth-child
 .pag-info{font-size:12px;color:var(--texto-3);font-family:var(--fuente-mono)}
 .fila-stat-hit{background:rgba(56,189,248,0.10) !important;}
 .fila-stat-hit td{border-color:rgba(56,189,248,0.35) !important;}
+.num-con-delta { position:relative; display:inline-block; }
+.delta-act { position:absolute; right:100%; top:50%; transform:translateY(-120%); margin-right:3px; font-family:var(--fuente-cuerpo, inherit); font-size:10px; font-weight:700; line-height:1; letter-spacing:0; opacity:.85; white-space:nowrap; pointer-events:none; }
 .fila-stat-hit-activa{background:rgba(250,204,21,0.20) !important;box-shadow:inset 0 0 0 2px var(--amarillo);}
 
 /* RESPONSIVE */
@@ -7141,6 +7143,52 @@ function filaJugador(i, nombre, nac, cols, equiposIds, resaltado, cambioPosicion
   return `<tr${trAttrs}><td style="color:var(--texto-2);font-size:13px;width:36px;padding:8px 10px;">${i+1}</td>${nameCell}${cols}</tr>`;
 }
 
+
+// ── "+N" de la última actualización (chiquito, arriba a la izquierda del número) ──
+// Cuánto sumó cada jugador/equipo con los partidos cargados desde la actualización anterior
+// (los mismos partidos que mueven las flechitas, ver idCorteFlechas). Se calcula con los mismos
+// filtros que la tabla (equipo, rival, año), así siempre es coherente con el número que se ve.
+function calcularDeltasActualizacion(listaNuevos, equipoId, rivalId) {
+  const d = { goleadores:{}, gc:{}, amonestados:{}, expulsados:{}, pj:{}, doblete:{}, hattrick:{}, poker:{}, repoker:{}, doblehattrick:{}, siete:{} };
+  if (!listaNuevos.length || !partidos.some(esAnteriorAlCorteFlechas)) return d; // sin "antes" no hay comparación
+  listaNuevos.forEach(p => {
+    if (!esPartidoJugado(p)) return;
+    if (equipoId && p.Local_ID !== equipoId && p.Visitante_ID !== equipoId) return;
+    const rawJ = p.Jugadores || '';
+    if (!rawJ) return;
+    rawJ.split('/').forEach((parte, idx) => {
+      const eqId = idx === 0 ? p.Local_ID : p.Visitante_ID;
+      if (equipoId && eqId !== equipoId) return;
+      if (rivalId && eqId === rivalId) return;
+      parte.split('-').forEach(entrada => {
+        const nac = extraerNacionalidad(entrada);
+        const desamb = extraerDesambiguador(entrada);
+        const nombreLimpio = limpiarNombre(entrada);
+        const nombre = nombreCanonico(nombreLimpio);
+        if (!nombre || nombre.length < 2 || nombre.toLowerCase() === 'ninguno') return;
+        const clave = claveJugador(nombreLimpio, nac, desamb);
+        d.pj[clave] = (d.pj[clave] || 0) + 1;
+      });
+    });
+  });
+  const { goles, ec } = parsearGoleadores(equipoId, null, listaNuevos, rivalId);
+  Object.entries(goles).forEach(([k, v]) => { d.goleadores[k] = v.normales + v.penales; });
+  Object.entries(ec).forEach(([k, v]) => { d.gc[k] = v; });
+  parsearTarjetas('Amonestados', equipoId, null, listaNuevos, rivalId).datos.forEach(([k, v]) => { d.amonestados[k] = v; });
+  parsearTarjetas('Expulsados', equipoId, null, listaNuevos, rivalId).datos.forEach(([k, v]) => { d.expulsados[k] = v; });
+  const mg = parsearGoleadasMultiples(equipoId, null, listaNuevos, rivalId);
+  [['doblete',2],['hattrick',3],['poker',4],['repoker',5],['doblehattrick',6],['siete',7]].forEach(([tipo, n]) => {
+    Object.entries(mg[n]).forEach(([k, v]) => { d[tipo][k] = v; });
+  });
+  return d;
+}
+// Devuelve el "+N" (vacío si no sumó nada en la última actualización)
+function deltaActHTML(n) { return n > 0 ? `<span class="delta-act">+${n}</span>` : ''; }
+function deltaAct(tipo, clave) {
+  const n = datosStats.deltasAct && datosStats.deltasAct[tipo] && datosStats.deltasAct[tipo][clave];
+  return deltaActHTML(n);
+}
+
 // Flechita verde (subió) / roja (bajó) con la cantidad de puestos, vacío si no se movió
 // o si el jugador no tenía posición previa. SIEMPRE ocupa el mismo ancho fijo (haya flecha
 // o no, sea "▲2" o "▲113") para que el nombre y la bandera queden alineados en todas las
@@ -7202,7 +7250,7 @@ function renderTablaStat(tipo) {
           const total = d.normales + d.penales;
           const nombre = datosStats.nombresDisplay[clave] || clave;
           return filaJugador(inicio+i, nombre, datosStats.nacGoleadores[clave],
-            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--celeste);">${total}</td>
+            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--celeste);"><span class="num-con-delta">${total}${deltaAct('goleadores', clave)}</span></td>
              <td style="text-align:center;font-size:13px;color:var(--amarillo);">${d.penales > 0 ? d.penales : '—'}</td>
              <td style="text-align:center;font-size:13px;color:var(--texto-2);">${datosStats.pjConteo[clave] || '—'}</td>`,
             datosStats.eqGoleadores[clave], infoResaltadoStats('goleadores', inicio+i), cambioPosicionStats('goleadores', clave, inicio+i+1), datosStats.desambGoleadores[clave]);
@@ -7218,7 +7266,7 @@ function renderTablaStat(tipo) {
       ? '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--texto-3);">Sin datos cargados aún</td></tr>'
       : slice.map(([clave, cant], i) =>
           filaJugador(inicio+i, datosStats.nombresDisplay[clave] || clave, datosStats.nacGC[clave],
-            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--rojo);">${cant}</td>
+            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--rojo);"><span class="num-con-delta">${cant}${deltaAct('gc', clave)}</span></td>
              <td style="text-align:center;font-size:13px;color:var(--texto-2);">${datosStats.pjConteo[clave] || '—'}</td>`,
             datosStats.eqGC[clave], infoResaltadoStats('gc', inicio+i), cambioPosicionStats('gc', clave, inicio+i+1), datosStats.desambGC[clave])
         ).join('');
@@ -7233,7 +7281,7 @@ function renderTablaStat(tipo) {
       ? '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--texto-3);">Sin datos cargados aún</td></tr>'
       : slice.map(([clave, cant], i) =>
           filaJugador(inicio+i, datosStats.nombresDisplay[clave] || clave, datosStats.nacAmon[clave],
-            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--amarillo);">${cant}</td>
+            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--amarillo);"><span class="num-con-delta">${cant}${deltaAct('amonestados', clave)}</span></td>
              <td style="text-align:center;font-size:13px;color:var(--texto-2);">${datosStats.pjConteo[clave] || '—'}</td>`,
             datosStats.eqAmon[clave], infoResaltadoStats('amonestados', inicio+i), cambioPosicionStats('amonestados', clave, inicio+i+1), datosStats.desambAmon[clave])
         ).join('');
@@ -7248,7 +7296,7 @@ function renderTablaStat(tipo) {
       ? '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--texto-3);">Sin datos cargados aún</td></tr>'
       : slice.map(([clave, cant], i) =>
           filaJugador(inicio+i, datosStats.nombresDisplay[clave] || clave, datosStats.nacExpu[clave],
-            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--rojo);">${cant}</td>
+            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--rojo);"><span class="num-con-delta">${cant}${deltaAct('expulsados', clave)}</span></td>
              <td style="text-align:center;font-size:13px;color:var(--texto-2);">${datosStats.pjConteo[clave] || '—'}</td>`,
             datosStats.eqExpu[clave], infoResaltadoStats('expulsados', inicio+i), cambioPosicionStats('expulsados', clave, inicio+i+1), datosStats.desambExpu[clave])
         ).join('');
@@ -7264,7 +7312,7 @@ function renderTablaStat(tipo) {
       ? '<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--texto-3);">Sin datos cargados aún</td></tr>'
       : slice.map(([clave, cant], i) => {
           return filaJugador(inicio+i, datosStats.nombresDisplay[clave] || clave, datosStats.nacPJ[clave],
-            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--texto-1);">${cant}</td>`,
+            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:var(--texto-1);"><span class="num-con-delta">${cant}${deltaAct('pj', clave)}</span></td>`,
             datosStats.eqPJ[clave], infoResaltadoStats('pj', inicio+i), cambioPosicionStats('pj', clave, inicio+i+1), datosStats.desambPJ[clave]);
         }).join('');
     document.getElementById('count-pj').textContent = datosStats.pj.length + ' jugadores';
@@ -7280,7 +7328,7 @@ function renderTablaStat(tipo) {
       ? '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--texto-3);">Sin datos cargados aún</td></tr>'
       : slice.map(([clave, cant], i) =>
           filaJugador(inicio+i, datosStats.nombresDisplay[clave] || clave, datosStats.nacGoleadores[clave],
-            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:${COLOR[tipo]};">${cant}</td>
+            `<td style="text-align:center;font-family:var(--fuente-titulo);font-size:20px;font-weight:700;color:${COLOR[tipo]};"><span class="num-con-delta">${cant}${deltaAct(tipo, clave)}</span></td>
              <td style="text-align:center;font-size:13px;color:var(--texto-2);">${datosStats.pjConteo[clave] || '—'}</td>`,
             datosStats.eqGoleadores[clave], infoResaltadoStats(tipo, inicio+i), cambioPosicionStats(tipo, clave, inicio+i+1), datosStats.desambGoleadores[clave])
         ).join('');
@@ -7475,6 +7523,7 @@ function renderEstadisticas() {
   // Posiciones de cada tabla ANTES del último partido cargado, para mostrar cuánto subió/bajó
   // cada jugador con ese partido (mismo resultado para cualquier visitante).
   datosStats.posAntes = calcularPosicionesAntes(equipoId, filtroNac);
+  datosStats.deltasAct = calcularDeltasActualizacion(partidosBase.filter(p => !esAnteriorAlCorteFlechas(p)), equipoId, rivalId);
 
   // Buscar todas las apariciones del jugador buscado en cada tabla (ya con los datos completos
   // y sin excluir a nadie), y saltar automáticamente cada tabla a la página donde aparece.
@@ -7684,7 +7733,7 @@ function clavesEqVisibles() {
 let paginasEq = { temp:1, pj:1, pg:1, pe:1, pp:1, gf:1, gc:1, amon:1, expu:1, gcEq:1 };
 // Las flechas de movimiento comparan el ranking actual contra el ranking que había ANTES del último
 // partido cargado (se cuentan solo los partidos con ID_Partido menor a idCorteFlechas()).
-let datosStatsEquipos = { stats:{}, listas:{}, posBase:{}, hayBase:false };
+let datosStatsEquipos = { stats:{}, listas:{}, posBase:{}, valBase:{}, hayBase:false };
 
 // Calcula y renderiza las tablas de estadísticas por equipo (PG, PE, PP, GF, GC, DG, tarjetas, etc.),
 // filtradas opcionalmente por la división en la que se jugaron esos partidos (según la temporada,
@@ -7816,9 +7865,11 @@ function renderEstadisticasEquipos() {
   const listasBase = armarListas(statsBase);
   datosStatsEquipos.hayBase = Object.keys(statsBase).length > 0;
   datosStatsEquipos.posBase = {};
+  datosStatsEquipos.valBase = {};   // valor de cada equipo en cada tabla ANTES del último partido cargado (para el "+N")
   Object.keys(listasBase).forEach(k => {
     datosStatsEquipos.posBase[k] = {};
-    listasBase[k].forEach(([id], i) => { datosStatsEquipos.posBase[k][id] = i + 1; });
+    datosStatsEquipos.valBase[k] = {};
+    listasBase[k].forEach(([id, v], i) => { datosStatsEquipos.posBase[k][id] = i + 1; datosStatsEquipos.valBase[k][id] = v; });
   });
 
   Object.keys(paginasEq).forEach(k => paginasEq[k] = 1);
@@ -7863,13 +7914,16 @@ function renderTablaStatEquipo(key) {
       else if (posAntes < posAhora) mov = `<span style="color:var(--rojo);font-size:12px;font-weight:700;">▼ ${posAhora - posAntes}</span>`;
       else mov = '<span style="color:var(--texto-3);font-size:12px;">=</span>';
     }
+    // "+N": cuánto sumó el equipo en esta tabla con los partidos cargados desde la actualización anterior
+    const valAntes = (datosStatsEquipos.valBase[key] || {})[id] || 0;
+    const delta = datosStatsEquipos.hayBase ? deltaActHTML(val - valAntes) : '';
     const hit = infoResaltadoEquipos(key, inicio + i);
     const trAttrs = hit ? ` id="${hit.id}" class="fila-stat-hit${hit.activo ? ' fila-stat-hit-activa' : ''}"` : '';
     return `<tr${trAttrs} style="cursor:pointer;" onclick="verDetalleEquipo('${id}')">
       <td style="padding:8px 12px;color:var(--texto-3);font-size:13px;width:36px;">${posAhora}</td>
       <td style="text-align:center;white-space:nowrap;">${mov}</td>
       <td style="padding:8px 12px;"><div style="display:flex;align-items:center;gap:8px;">${esc}<span style="font-size:13px;font-weight:600;">${nombre}</span></div></td>
-      <td style="text-align:center;font-family:var(--fuente-titulo);font-size:18px;color:${cfg.color};">${val}</td>
+      <td style="text-align:center;font-family:var(--fuente-titulo);font-size:18px;color:${cfg.color};"><span class="num-con-delta">${val}${delta}</span></td>
       <td style="text-align:center;font-size:12px;color:var(--texto-3);">${stats[id].pj}</td>
     </tr>`;
   }).join('');
