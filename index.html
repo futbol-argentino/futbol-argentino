@@ -14101,7 +14101,7 @@ function renderLineaTiempoEquipo(equipoId) {
     const fueDescenso = !fueAscenso && listaDescensos.includes(nmEqNorm);
     const fuePromovido = fuePromovidoEnTemporada(t, nmEq);
 
-    if (!porAnio[anio]) porAnio[anio] = { anio, ligas: new Map(), copas: new Map(), campeon:false, subcampeon:false, ascenso:false, descenso:false, promovido:false };
+    if (!porAnio[anio]) porAnio[anio] = { anio, ligas: new Map(), copas: new Map(), campeon:false, subcampeon:false, ascenso:false, descenso:false, promovido:false, nAsc:0, nDesc:0 };
     const reg = porAnio[anio];
     // Se muestra el NOMBRE de cada torneo que jugó en el año (también los de Primera División, para saber de cuál salió
     // campeón). Primero los torneos de liga y después las copas.
@@ -14121,6 +14121,9 @@ function renderLineaTiempoEquipo(equipoId) {
     reg.ascenso    = reg.ascenso    || fueAscenso;
     reg.promovido  = reg.promovido  || fuePromovido;
     reg.descenso   = reg.descenso   || fueDescenso;
+    // Cantidad de ascensos / descensos en el año (un equipo puede ascender o descender más de una vez en el mismo año)
+    if (fueAscenso)  reg.nAsc++;
+    if (fueDescenso) reg.nDesc++;
     // Cuándo terminó el torneo en el que ascendió / descendió (para ordenar qué pasó primero en el año)
     if (fueAscenso)  { const f = _fechaMaxTemporada(t.ID_Temporada); if (!reg.fAsc  || f > reg.fAsc)  reg.fAsc  = f; }
     if (fueDescenso) { const f = _fechaMaxTemporada(t.ID_Temporada); if (!reg.fDesc || f > reg.fDesc) reg.fDesc = f; }
@@ -14136,7 +14139,11 @@ function renderLineaTiempoEquipo(equipoId) {
     return;
   }
 
+  // "ASCENSO" / "DOBLE ASCENSO" / "TRIPLE ASCENSO" / "4 ASCENSOS" según cuántas veces pasó en el año
+  const textoMov = (n, singular, multi) => n >= 4 ? `${n} ${multi}` : (n === 3 ? `TRIPLE ${singular}` : (n === 2 ? `DOBLE ${singular}` : singular));
   const filas = anios.map((reg, i) => {
+    const txtAsc  = textoMov(reg.nAsc, 'ASCENSO', 'ASCENSOS');
+    const txtDesc = textoMov(reg.nDesc, 'DESCENSO', 'DESCENSOS');
     let dotColor = 'var(--texto-3)', dotBg = 'var(--fondo-3)', icono = '●';
     let etiqueta = '';
     let descPrimero = false, dotBorder = '', etiColor = '', etiBg = '';
@@ -14148,20 +14155,20 @@ function renderLineaTiempoEquipo(equipoId) {
       dotColor = 'var(--texto-2)'; dotBg = 'var(--fondo-3)';
       dotBorder = `border:2px solid transparent;background:linear-gradient(var(--fondo-3),var(--fondo-3)) padding-box,linear-gradient(90deg,${cPrim} 50%,${cSeg} 50%) border-box;`;
       icono = `<span style="color:${cPrim};font-size:13px;">${descPrimero ? '▼' : '▲'}</span><span style="color:${cSeg};font-size:13px;">${descPrimero ? '▲' : '▼'}</span>`;
-      etiqueta = descPrimero ? 'DESCENSO' : 'ASCENSO';
+      etiqueta = descPrimero ? txtDesc : txtAsc;
       etiColor = cPrim; etiBg = descPrimero ? 'rgba(244,63,94,0.15)' : 'rgba(74,222,128,0.15)';
     }
-    else if (reg.ascenso) { dotColor = 'var(--verde)'; dotBg = 'rgba(74,222,128,0.15)'; icono = '▲'; etiqueta = 'ASCENSO'; }
-    else if (reg.descenso) { dotColor = 'var(--rojo)'; dotBg = 'rgba(244,63,94,0.15)'; icono = '▼'; etiqueta = 'DESCENSO'; }
+    else if (reg.ascenso) { dotColor = 'var(--verde)'; dotBg = 'rgba(74,222,128,0.15)'; icono = reg.nAsc >= 2 ? '▲▲' : '▲'; etiqueta = txtAsc; }
+    else if (reg.descenso) { dotColor = 'var(--rojo)'; dotBg = 'rgba(244,63,94,0.15)'; icono = reg.nDesc >= 2 ? '▼▼' : '▼'; etiqueta = txtDesc; }
     else if (reg.subcampeon) { dotColor = '#C0C0C0'; dotBg = 'rgba(192,192,192,0.15)'; icono = '🥈'; etiqueta = 'SUBCAMPEÓN'; }
     else if (reg.promovido) { dotColor = 'var(--verde)'; dotBg = 'rgba(74,222,128,0.15)'; icono = '▲'; etiqueta = 'PROMOVIDO'; }
 
     // Si además del hito principal también ascendió/descendió en el mismo año (ej. ascendió y descendió en el mismo año), lo mostramos como badge secundario
     const extraBadges = [];
-    const badgeAsc = reg.ascenso && etiqueta !== 'ASCENSO'
-      ? `<span style="font-size:10px;background:rgba(74,222,128,0.15);color:var(--verde);padding:2px 7px;border-radius:5px;border:1px solid rgba(74,222,128,0.35);font-weight:700;">▲ ASCENSO</span>` : '';
-    const badgeDesc = reg.descenso && etiqueta !== 'DESCENSO'
-      ? `<span style="font-size:10px;background:rgba(244,63,94,0.15);color:var(--rojo);padding:2px 7px;border-radius:5px;border:1px solid rgba(244,63,94,0.35);font-weight:700;">▼ DESCENSO</span>` : '';
+    const badgeAsc = reg.ascenso && etiqueta !== txtAsc
+      ? `<span style="font-size:10px;background:rgba(74,222,128,0.15);color:var(--verde);padding:2px 7px;border-radius:5px;border:1px solid rgba(74,222,128,0.35);font-weight:700;">▲ ${txtAsc}</span>` : '';
+    const badgeDesc = reg.descenso && etiqueta !== txtDesc
+      ? `<span style="font-size:10px;background:rgba(244,63,94,0.15);color:var(--rojo);padding:2px 7px;border-radius:5px;border:1px solid rgba(244,63,94,0.35);font-weight:700;">▼ ${txtDesc}</span>` : '';
     // Con ambos (y campeón), el que pasó primero va a la izquierda
     const descAntes = !!reg.fDesc && (!reg.fAsc || reg.fDesc < reg.fAsc);
     if (descAntes) { if (badgeDesc) extraBadges.push(badgeDesc); if (badgeAsc) extraBadges.push(badgeAsc); }
