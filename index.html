@@ -822,6 +822,7 @@ table.tabla-partidos-fija th:nth-child(5),table.tabla-partidos-fija td:nth-child
 .campeones-year-grid .camp-campeon{height:24px}
 @media(max-width:900px){.campeones-year-grid{grid-template-columns:repeat(2,1fr)!important;gap:14px}.camp-foto{width:120px;height:120px}.camp-foto-wrap{min-height:160px;padding:16px}}
 @media(max-width:600px){.movimiento-grid{grid-template-columns:1fr!important;gap:14px!important;}}
+@media(max-width:900px){.mov-caminos{grid-template-columns:1fr!important;}}
 @media(max-width:500px){.campeones-year-grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}.camp-foto{width:90px;height:90px}.camp-foto-wrap{min-height:130px;padding:12px}.camp-nombre{font-size:14px}}
 
 /* PAGINACION */
@@ -14927,6 +14928,22 @@ function renderTablaMovimientos() {
     <div style="text-align:center;font-size:12px;color:var(--texto-3);margin-top:14px;">Se cuenta en la división de la que sale el equipo. Los equipos extintos no se muestran.</div>`;
 }
 
+// ── Caminos del fútbol argentino ──
+// Desde la Tercera División hacia abajo hay dos caminos separados:
+//  · "directo":   equipos DIRECTAMENTE afiliados a la AFA (Primera B Metropolitana, Primera C, Primera D, Promocional Amateur)
+//  · "indirecto": equipos INDIRECTAMENTE afiliados, vía Consejo Federal (Federal A / Argentino A, Argentino B, Argentino C,
+//                 Torneo del Interior, Federal B/C, Regional Amateur, Ligas Regionales, etc.)
+// Se decide torneo por torneo mirando el nombre de la competencia, así que se adapta solo a los torneos que existían
+// en cada temporada. Si un torneo no coincide con ninguno de los indirectos, se toma como directo.
+// Si algún torneo cae del lado equivocado, agregá su nombre (en minúsculas y sin tildes) a esta lista.
+const MOV_INDIRECTO_REGEX = /federal|argentino\s*[abc]\b|torneo argentino|del interior|interior|regional|consejo|ligas?\s|liga$/;
+function caminoMovimiento(division, nombreTorneo) {
+  const texto = _hoyNorm((nombreTorneo || '') + ' ' + (division || ''));
+  return MOV_INDIRECTO_REGEX.test(texto) ? 'indirecto' : 'directo';
+}
+// Con una sola vía con movimientos ese año, ocupa todo el ancho; poné true para mostrar siempre mitad y mitad
+const MOV_CAMINOS_SIEMPRE_MITAD = false;
+
 function renderMovimientosAscensoDescenso() {
   const cont = document.getElementById('movimientos-lista');
   if (!cont) return;
@@ -15038,8 +15055,7 @@ function renderMovimientosAscensoDescenso() {
           </div>
         </div>`;
 
-  const bloqueDivision = (d) => {
-    const divs = Object.values(d.divisiones).sort((a,b) => a.rango - b.rango);
+  const bloqueDivision = (divs) => {
     return divs.map((dv, i) => {
       const torneos = Object.values(dv.torneos);
       const separado = torneos.length > 1; // más de un torneo en la división: cada uno con su propio bloque
@@ -15062,12 +15078,43 @@ function renderMovimientosAscensoDescenso() {
     }).join('');
   };
 
+  // Primera y Segunda división ocupan todo el ancho; de la Tercera para abajo el año se parte en dos caminos
+  const bloqueAnio = (reg) => {
+    const todas = Object.values(reg.divisiones).sort((a,b) => a.rango - b.rango);
+    const altas = todas.filter(dv => dv.rango <= 2);
+    const bajas = todas.filter(dv => dv.rango > 2);
+    const porCamino = { directo: [], indirecto: [] };
+    bajas.forEach(dv => {
+      const grupos = { directo: {}, indirecto: {} };
+      Object.values(dv.torneos).forEach(tv => { grupos[caminoMovimiento(dv.division, tv.nombre)][tv.nombre] = tv; });
+      ['directo', 'indirecto'].forEach(c => {
+        if (Object.keys(grupos[c]).length) porCamino[c].push({ ...dv, torneos: grupos[c] });
+      });
+    });
+    const CAMINOS = [
+      { id: 'directo',   titulo: 'Directamente afiliados a la AFA',        icono: '🏛️' },
+      { id: 'indirecto', titulo: 'Indirectamente afiliados (Interior)',    icono: '🗺️' },
+    ];
+    const cols = MOV_CAMINOS_SIEMPRE_MITAD ? CAMINOS : CAMINOS.filter(c => porCamino[c.id].length);
+    let html = altas.length ? bloqueDivision(altas) : '';
+    if (cols.length && (porCamino.directo.length || porCamino.indirecto.length)) {
+      const sep = altas.length ? 'border-top:1px solid var(--borde);padding-top:14px;margin-top:14px;' : '';
+      html += `<div class="mov-caminos" style="${sep}display:grid;grid-template-columns:${cols.length === 2 ? '1fr 1fr' : '1fr'};gap:18px;align-items:start;">` +
+        cols.map(c => `
+          <div style="background:rgba(255,255,255,0.02);border:1px solid var(--borde);border-radius:12px;padding:14px 16px;">
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:var(--texto-2, var(--texto));margin-bottom:12px;">${c.icono} ${c.titulo}</div>
+            ${porCamino[c.id].length ? bloqueDivision(porCamino[c.id]) : vacio('Sin movimientos registrados este año')}
+          </div>`).join('') + `</div>`;
+    }
+    return html;
+  };
+
   cont.innerHTML = temporadas.map(reg => `
     <div style="background:var(--fondo-2);border:1px solid var(--borde);border-radius:14px;padding:18px 20px;margin-bottom:14px;">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
         <span style="font-family:var(--fuente-titulo);font-size:20px;letter-spacing:0.5px;">${reg.anioLabel}</span>
       </div>
-      ${bloqueDivision(reg)}
+      ${bloqueAnio(reg)}
     </div>
   `).join('') + `
     <div style="text-align:center;margin-top:6px;color:var(--texto-3);font-size:12px;">
