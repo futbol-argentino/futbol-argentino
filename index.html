@@ -1312,6 +1312,18 @@ header::after{animation:none;height:4px;background:var(--azul)}
 /* Sub-pestañas de Estadísticas (Jugadores / Equipos): el estado activo va por clase, no por estilos inline */
 .estab-btn{font-family:var(--fuente-cuerpo);font-size:13px;font-weight:700;padding:8px 16px;border-radius:0;border:2px solid var(--borde);cursor:pointer;background:transparent;color:var(--texto-2);transition:var(--trans)}
 .estab-btn:hover{background:var(--fondo-3);color:var(--texto-1)}
+.nov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:16px}
+.nov-card{background:var(--fondo-2);border:1px solid var(--borde);border-radius:12px;padding:16px 18px}
+.nov-card h3{margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--texto-2)}
+.nov-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.nov-stat{background:var(--fondo-3);border-radius:10px;padding:12px 14px}
+.nov-stat b{display:block;font-family:var(--fuente-titulo);font-size:26px;line-height:1.1;color:var(--celeste)}
+.nov-stat span{font-size:11px;color:var(--texto-3);text-transform:uppercase;letter-spacing:.5px}
+.nov-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--texto-1)}
+.nov-lista li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.nov-sub{font-size:12px;color:var(--texto-3)}
+.nov-tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--fondo-3);color:var(--texto-2);white-space:nowrap}
+.nov-vacio{font-size:13px;color:var(--texto-3);font-style:italic}
 .estab-btn.activo,.estab-btn.activo:hover{background:var(--azul);color:#0a0a23;border-color:var(--azul)}
 
 /* Selector "Por División / Todos" de la pestaña Equipos: estado activo por clase */
@@ -1828,6 +1840,7 @@ header::after{animation:none;height:4px;background:var(--azul)}
     <div style="display:flex;gap:8px;margin-bottom:16px;">
       <button id="estab-tab-jugadores" class="estab-btn activo" aria-pressed="true" onclick="cambiarEstadisticasSubTab('jugadores')">👤 Jugadores</button>
       <button id="estab-tab-equipos" class="estab-btn" aria-pressed="false" onclick="cambiarEstadisticasSubTab('equipos')">🛡️ Equipos</button>
+      <button id="estab-tab-novedades" class="estab-btn" aria-pressed="false" onclick="cambiarEstadisticasSubTab('novedades')">📰 Novedades</button>
     </div>
 
     <div id="stats-vista-jugadores">
@@ -2106,6 +2119,8 @@ header::after{animation:none;height:4px;background:var(--azul)}
     </div><!-- fin stats-vista-jugadores -->
 
     <!-- VISTA DE ESTADÍSTICAS DE EQUIPOS -->
+    <div id="stats-vista-novedades" style="display:none;"></div>
+
     <div id="stats-vista-equipos" style="display:none;">
       <div class="filtros-panel" style="margin-bottom:20px;">
         <div class="filtros-titulo">Filtros</div>
@@ -7602,19 +7617,298 @@ function moverBusquedaStats(delta) {
 
 // ── ESTADÍSTICAS DE EQUIPOS (sub-tab "Equipos" dentro de la pestaña Estadísticas) ──
 function cambiarEstadisticasSubTab(tab) {
-  const esJug = tab === 'jugadores';
-  [['estab-tab-jugadores', esJug], ['estab-tab-equipos', !esJug]].forEach(([id, activo]) => {
-    const b = document.getElementById(id);
-    b.classList.toggle('activo', activo);
-    b.setAttribute('aria-pressed', activo ? 'true' : 'false');
-    b.removeAttribute('style');   // por si quedó algún estilo inline viejo
+  const vistas = { jugadores: 'stats-vista-jugadores', equipos: 'stats-vista-equipos', novedades: 'stats-vista-novedades' };
+  Object.keys(vistas).forEach(k => {
+    const b = document.getElementById('estab-tab-' + k);
+    if (b) {
+      b.classList.toggle('activo', k === tab);
+      b.setAttribute('aria-pressed', k === tab ? 'true' : 'false');
+      b.removeAttribute('style');   // por si quedó algún estilo inline viejo
+    }
+    const v = document.getElementById(vistas[k]);
+    if (v) v.style.display = k === tab ? 'block' : 'none';
   });
-  document.getElementById('stats-vista-jugadores').style.display = esJug ? 'block' : 'none';
-  document.getElementById('stats-vista-equipos').style.display = esJug ? 'none' : 'block';
-  if (!esJug) {
+  if (tab === 'equipos') {
     llenarFiltroDivisionEquiposStats();
     renderEstadisticasEquipos();
+  } else if (tab === 'novedades') {
+    renderNovedadesActualizacion();
   }
+}
+
+// ── NOVEDADES DE LA ACTUALIZACIÓN (Estadísticas > Novedades) ──
+// Compara la base de datos de AHORA contra la de la actualización anterior (los mismos partidos que mueven
+// las flechitas, ver idCorteFlechas) y resume qué cambió: partidos nuevos, goleadores, hitos y debuts.
+const NOV_HITOS_GOLES = [10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500];
+const NOV_HITOS_PJ = [50, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000];
+const NOV_MAX_ITEMS = 12; // máximo de nombres por lista (el resto se resume como "y N más")
+let _novCache = { key: '', data: null };
+
+function _novEsc(t) {
+  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Totales por jugador (sin filtros) de una lista de partidos: goles, PJ, amarillas y rojas
+function _novAgregar(lista) {
+  const r = { goles: {}, pj: {}, amon: {}, expu: {}, nombres: {}, nac: {} };
+  lista.forEach(p => {
+    const rawJ = p.Jugadores || '';
+    if (!rawJ) return;
+    rawJ.split('/').forEach(parte => {
+      parte.split('-').forEach(entrada => {
+        const nac = extraerNacionalidad(entrada);
+        const desamb = extraerDesambiguador(entrada);
+        const nombreLimpio = limpiarNombre(entrada);
+        const nombre = nombreCanonico(nombreLimpio);
+        if (!nombre || nombre.length < 2 || nombre.toLowerCase() === 'ninguno') return;
+        const clave = claveJugador(nombreLimpio, nac, desamb);
+        r.pj[clave] = (r.pj[clave] || 0) + 1;
+        r.nombres[clave] = nombre;
+        if (nac) r.nac[clave] = nac;
+      });
+    });
+  });
+  const g = parsearGoleadores(null, null, lista);
+  Object.entries(g.goles).forEach(([k, v]) => { r.goles[k] = v.normales + v.penales; });
+  Object.assign(r.nombres, g.nombresDisplay);
+  Object.assign(r.nac, g.nacionalidades);
+  const am = parsearTarjetas('Amonestados', null, null, lista);
+  am.datos.forEach(([k, v]) => { r.amon[k] = v; });
+  const ex = parsearTarjetas('Expulsados', null, null, lista);
+  ex.datos.forEach(([k, v]) => { r.expu[k] = v; });
+  return r;
+}
+
+// Ranking "de competencia": los empatados comparten puesto (1, 2, 2, 4...), así un empate no genera movimientos falsos
+function _novRango(mapa) {
+  const vals = Object.values(mapa).sort((a, b) => b - a);
+  const primero = {};
+  vals.forEach((v, i) => { if (primero[v] === undefined) primero[v] = i + 1; });
+  return clave => (mapa[clave] === undefined ? null : primero[mapa[clave]]);
+}
+
+function calcularNovedadesActualizacion() {
+  const jugados = partidos.filter(esPartidoJugado);
+  const antesL = jugados.filter(esAnteriorAlCorteFlechas);
+  const nuevosL = jugados.filter(p => !esAnteriorAlCorteFlechas(p));
+  if (!antesL.length || !nuevosL.length) return { vacio: true, hayBase: antesL.length > 0 };
+
+  const A = _novAgregar(antesL), B = _novAgregar(jugados), N = _novAgregar(nuevosL);
+  const nom = k => B.nombres[k] || N.nombres[k] || A.nombres[k] || k;
+  const item = k => ({ clave: k, nombre: nom(k), nac: B.nac[k] || '' });
+
+  // ── Resumen de los partidos nuevos ──
+  const isos = nuevosL.map(p => normalizarFechaISO(p.Fecha)).filter(Boolean).sort();
+  const torneosCont = {};
+  nuevosL.forEach(p => { const t = temporadas[p.ID_Temporada]; if (t) torneosCont[t] = (torneosCont[t] || 0) + 1; });
+  const torneos = Object.entries(torneosCont).sort((x, y) => y[1] - x[1]).map(x => x[0]);
+  const ids = nuevosL.map(p => parseInt(p.ID_Partido)).filter(n => !isNaN(n));
+  const resumen = {
+    partidos: nuevosL.length,
+    goles: nuevosL.reduce((t, p) => t + (parseInt(p.Goles_Local) || 0) + (parseInt(p.Goles_Visitante) || 0), 0),
+    amarillas: Object.values(N.amon).reduce((t, n) => t + n, 0),
+    rojas: Object.values(N.expu).reduce((t, n) => t + n, 0),
+    desde: isos[0] || null,
+    hasta: isos[isos.length - 1] || null,
+    torneos,
+    idDesde: ids.length ? Math.min(...ids) : null,
+    idHasta: ids.length ? Math.max(...ids) : null,
+  };
+
+  // ── Goleadores históricos ──
+  const rA = _novRango(A.goles), rB = _novRango(B.goles);
+  const lideres = (mapa, r) => Object.keys(mapa).filter(k => r(k) === 1).sort();
+  const liderAntes = lideres(A.goles, rA), liderAhora = lideres(B.goles, rB);
+  const cambioLider = liderAntes.join('|') !== liderAhora.join('|');
+  const entrantes = Object.keys(B.goles)
+    .filter(k => rB(k) <= 10 && (rA(k) === null || rA(k) > 10))
+    .sort((x, y) => rB(x) - rB(y) || nom(x).localeCompare(nom(y), 'es'))
+    .map(k => ({ ...item(k), rAntes: rA(k), rAhora: rB(k), goles: B.goles[k] }));
+  const setEntrantes = new Set(entrantes.map(e => e.clave));
+  const subidas = Object.keys(N.goles)
+    .filter(k => rA(k) !== null && rB(k) < rA(k) && !setEntrantes.has(k))
+    .map(k => ({ ...item(k), rAntes: rA(k), rAhora: rB(k), goles: B.goles[k], gano: N.goles[k] }))
+    .sort((x, y) => (y.rAntes - y.rAhora) - (x.rAntes - x.rAhora) || x.rAhora - y.rAhora)
+    .slice(0, 5);
+  const goleadoresUpd = Object.entries(N.goles)
+    .sort((x, y) => y[1] - x[1] || nom(x[0]).localeCompare(nom(y[0]), 'es'))
+    .slice(0, 5).map(([k, n]) => ({ ...item(k), goles: n }));
+  const goleadores = {
+    lider: liderAhora.map(item), liderGoles: liderAhora.length ? B.goles[liderAhora[0]] : 0,
+    liderAntes: liderAntes.map(item), cambioLider, entrantes, subidas, goleadoresUpd,
+  };
+
+  // ── Hitos cruzados en esta actualización ──
+  const cruces = (a, b, hitos) => {
+    const out = [];
+    Object.keys(b).forEach(k => {
+      const antes = a[k] || 0, ahora = b[k];
+      let m = null;
+      hitos.forEach(h => { if (antes < h && ahora >= h) m = h; });
+      if (m) out.push({ ...item(k), hito: m, valor: ahora });
+    });
+    return out.sort((x, y) => y.hito - x.hito || y.valor - x.valor || x.nombre.localeCompare(y.nombre, 'es'));
+  };
+  const hitos = { goles: cruces(A.goles, B.goles, NOV_HITOS_GOLES), pj: cruces(A.pj, B.pj, NOV_HITOS_PJ) };
+
+  // ── Debuts ──
+  const debutJug = Object.keys(B.pj).filter(k => !A.pj[k]);
+  const debutGoleadores = debutJug.filter(k => N.goles[k])
+    .sort((x, y) => N.goles[y] - N.goles[x] || nom(x).localeCompare(nom(y), 'es'))
+    .slice(0, 10).map(k => ({ ...item(k), goles: N.goles[k] }));
+  const eqAntes = new Set(), eqNuevos = new Set();
+  antesL.forEach(p => { eqAntes.add(p.Local_ID); eqAntes.add(p.Visitante_ID); });
+  nuevosL.forEach(p => { eqNuevos.add(p.Local_ID); eqNuevos.add(p.Visitante_ID); });
+  const debutEquipos = [...eqNuevos].filter(id => id && !eqAntes.has(id)).map(id => equipos[id] || id)
+    .sort((x, y) => x.localeCompare(y, 'es'));
+  const debuts = { jugadores: debutJug.length, goleadores: debutGoleadores, equipos: debutEquipos };
+
+  return { vacio: false, resumen, goleadores, hitos, debuts };
+}
+
+function _novFechaRango(r) {
+  if (!r.desde) return '';
+  return r.desde === r.hasta ? formatearFechaDisplay(r.desde) : `${formatearFechaDisplay(r.desde)} al ${formatearFechaDisplay(r.hasta)}`;
+}
+function _novPlural(n, uno, varios) { return n === 1 ? uno : varios; }
+
+// Versión en texto plano (para copiar y pegar en un epígrafe o una nota)
+function textoNovedadesActualizacion(nov) {
+  const r = nov.resumen, g = nov.goleadores, h = nov.hitos, d = nov.debuts;
+  const lim = (arr, f) => arr.slice(0, NOV_MAX_ITEMS).map(f).join(', ') + (arr.length > NOV_MAX_ITEMS ? ` y ${arr.length - NOV_MAX_ITEMS} más` : '');
+  const L = [];
+  L.push('📰 NOVEDADES DE LA ACTUALIZACIÓN — BDFA');
+  L.push(`${r.partidos} ${_novPlural(r.partidos, 'partido nuevo', 'partidos nuevos')}${r.desde ? ` (${_novFechaRango(r)})` : ''} · ${r.goles} goles · ${r.amarillas} amarillas · ${r.rojas} rojas`);
+  if (r.torneos.length) L.push('Torneos: ' + lim(r.torneos, t => t));
+  L.push('');
+  L.push('⚽ GOLEADORES HISTÓRICOS');
+  if (g.lider.length) {
+    L.push(`• Líder: ${g.lider.map(x => x.nombre).join(' y ')} (${g.liderGoles} goles)` + (g.cambioLider ? ' — ¡nuevo líder!' : ''));
+  }
+  if (g.entrantes.length) L.push('• Entraron al top 10: ' + lim(g.entrantes, e => `${e.nombre} (${e.rAhora}°, ${e.goles})`));
+  if (g.subidas.length) L.push('• Los que más subieron: ' + lim(g.subidas, e => `${e.nombre} (del ${e.rAntes}° al ${e.rAhora}°)`));
+  if (g.goleadoresUpd.length) L.push('• Más goles en esta actualización: ' + lim(g.goleadoresUpd, e => `${e.nombre} (+${e.goles})`));
+  if (h.goles.length || h.pj.length) {
+    L.push('');
+    L.push('🏅 HITOS');
+    const porHito = (arr, unidad) => {
+      const grupos = {};
+      arr.forEach(e => { (grupos[e.hito] = grupos[e.hito] || []).push(e.nombre); });
+      Object.keys(grupos).map(Number).sort((a, b) => b - a).slice(0, 6)
+        .forEach(m => L.push(`• ${m} ${unidad}: ` + lim(grupos[m], x => x)));
+    };
+    porHito(h.goles, 'goles');
+    porHito(h.pj, 'partidos');
+  }
+  if (d.jugadores || d.equipos.length) {
+    L.push('');
+    L.push('🆕 DEBUTS');
+    if (d.jugadores) L.push(`• ${d.jugadores} ${_novPlural(d.jugadores, 'jugador debuta', 'jugadores debutan')} en la base de datos`);
+    if (d.goleadores.length) L.push('• Debutantes que ya convirtieron: ' + lim(d.goleadores, e => `${e.nombre} (${e.goles})`));
+    if (d.equipos.length) L.push('• Equipos nuevos: ' + lim(d.equipos, x => x));
+  }
+  return L.join('\n');
+}
+
+function renderNovedadesActualizacion() {
+  const cont = document.getElementById('stats-vista-novedades');
+  if (!cont) return;
+  if (!partidos.length) { cont.innerHTML = '<div class="nov-vacio" style="padding:24px;">Cargando datos…</div>'; return; }
+  const key = partidos.length + '|' + idCorteFlechas() + '|' + (corteFlechasArchivo === null ? 'r' : 'a');
+  if (_novCache.key !== key) _novCache = { key, data: calcularNovedadesActualizacion() };
+  const nov = _novCache.data;
+
+  if (nov.vacio) {
+    cont.innerHTML = `<div class="nov-card"><div class="nov-vacio">${nov.hayBase
+      ? 'No hay partidos nuevos desde la actualización anterior.'
+      : 'Todavía no hay una actualización anterior contra la cual comparar.'}</div></div>`;
+    return;
+  }
+  const r = nov.resumen, g = nov.goleadores, h = nov.hitos, d = nov.debuts;
+  _novCache.texto = textoNovedadesActualizacion(nov);
+
+  const jug = e => `${e.nac ? getBandera(e.nac) + ' ' : ''}<b>${_novEsc(e.nombre)}</b>`;
+  const mas = (arr) => arr.length > NOV_MAX_ITEMS ? `<li class="nov-sub">y ${arr.length - NOV_MAX_ITEMS} más</li>` : '';
+  const vacio = t => `<div class="nov-vacio">${t}</div>`;
+
+  const nota = corteFlechasArchivo === null
+    ? `<div class="nov-sub" style="margin-top:8px;">Todavía no existe CorteFlechas.json: por ahora se compara solo contra el último partido cargado.</div>` : '';
+
+  // Resumen
+  const resumenHTML = `
+    <div class="nov-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+        <div>
+          <h3 style="margin:0 0 4px;">Última actualización</h3>
+          <div class="nov-sub">${_novFechaRango(r) ? _novEsc(_novFechaRango(r)) + ' · ' : ''}${r.torneos.slice(0, 4).map(_novEsc).join(', ')}${r.torneos.length > 4 ? ' y ' + (r.torneos.length - 4) + ' más' : ''}</div>
+        </div>
+        <button class="pag-btn" id="nov-btn-copiar" onclick="copiarNovedadesActualizacion()" style="padding:6px 14px;font-size:12px;">📋 Copiar como texto</button>
+      </div>
+      <div class="nov-resumen">
+        <div class="nov-stat"><b>${r.partidos}</b><span>${_novPlural(r.partidos, 'Partido nuevo', 'Partidos nuevos')}</span></div>
+        <div class="nov-stat"><b>${r.goles}</b><span>Goles</span></div>
+        <div class="nov-stat"><b style="color:var(--amarillo);">${r.amarillas}</b><span>Amarillas</span></div>
+        <div class="nov-stat"><b style="color:var(--rojo);">${r.rojas}</b><span>Rojas</span></div>
+      </div>${nota}
+    </div>`;
+
+  // Goleadores
+  const liderTxt = g.lider.length
+    ? `<li>👑 <span>${g.lider.map(jug).join(' y ')}</span> <span class="nov-tag">${g.liderGoles} goles</span>${g.cambioLider ? ' <span class="nov-tag" style="background:var(--verde);color:#0a0a23;">nuevo líder</span>' : ''}</li>` : '';
+  const goleadoresHTML = `
+    <div class="nov-card">
+      <h3>⚽ Goleadores históricos</h3>
+      <ul class="nov-lista">${liderTxt}</ul>
+      <div class="nov-sub" style="margin:12px 0 6px;">Entraron al top 10</div>
+      ${g.entrantes.length ? `<ul class="nov-lista">${g.entrantes.slice(0, NOV_MAX_ITEMS).map(e => `<li>${jug(e)} <span class="nov-tag">${e.rAhora}° · ${e.goles}</span><span class="nov-sub">${e.rAntes === null ? 'antes no figuraba' : 'estaba ' + e.rAntes + '°'}</span></li>`).join('')}${mas(g.entrantes)}</ul>` : vacio('Nadie nuevo en el top 10.')}
+      <div class="nov-sub" style="margin:12px 0 6px;">Los que más subieron</div>
+      ${g.subidas.length ? `<ul class="nov-lista">${g.subidas.map(e => `<li>${jug(e)} <span class="nov-tag" style="color:var(--verde);">▲ ${e.rAntes - e.rAhora}</span><span class="nov-sub">del ${e.rAntes}° al ${e.rAhora}° (+${e.gano})</span></li>`).join('')}</ul>` : vacio('Sin movimientos fuera del top 10.')}
+      <div class="nov-sub" style="margin:12px 0 6px;">Más goles en esta actualización</div>
+      ${g.goleadoresUpd.length ? `<ul class="nov-lista">${g.goleadoresUpd.map(e => `<li>${jug(e)} <span class="nov-tag">+${e.goles}</span></li>`).join('')}</ul>` : vacio('Sin goles cargados.')}
+    </div>`;
+
+  // Hitos
+  const listaHitos = (arr, unidad) => {
+    if (!arr.length) return vacio('Ninguno en esta actualización.');
+    const vis = arr.slice(0, NOV_MAX_ITEMS);
+    return `<ul class="nov-lista">${vis.map(e => `<li>${jug(e)} <span class="nov-tag">${e.hito} ${unidad}</span><span class="nov-sub">ahora ${e.valor}</span></li>`).join('')}${mas(arr)}</ul>`;
+  };
+  const hitosHTML = `
+    <div class="nov-card">
+      <h3>🏅 Hitos alcanzados</h3>
+      <div class="nov-sub" style="margin-bottom:6px;">En goles</div>
+      ${listaHitos(h.goles, 'goles')}
+      <div class="nov-sub" style="margin:12px 0 6px;">En partidos jugados</div>
+      ${listaHitos(h.pj, 'PJ')}
+    </div>`;
+
+  // Debuts
+  const debutsHTML = `
+    <div class="nov-card">
+      <h3>🆕 Debuts</h3>
+      <ul class="nov-lista"><li><b>${d.jugadores}</b> <span>${_novPlural(d.jugadores, 'jugador debuta', 'jugadores debutan')} en la base de datos</span></li></ul>
+      <div class="nov-sub" style="margin:12px 0 6px;">Debutantes que ya convirtieron</div>
+      ${d.goleadores.length ? `<ul class="nov-lista">${d.goleadores.map(e => `<li>${jug(e)} <span class="nov-tag">${e.goles} ${_novPlural(e.goles, 'gol', 'goles')}</span></li>`).join('')}</ul>` : vacio('Ninguno todavía.')}
+      <div class="nov-sub" style="margin:12px 0 6px;">Equipos que aparecen por primera vez</div>
+      ${d.equipos.length ? `<ul class="nov-lista">${d.equipos.slice(0, NOV_MAX_ITEMS).map(n => `<li>${typeof escudoImg === 'function' ? escudoImg(n, 18) : ''}<b>${_novEsc(n)}</b></li>`).join('')}${mas(d.equipos)}</ul>` : vacio('Ningún equipo nuevo.')}
+    </div>`;
+
+  cont.innerHTML = resumenHTML + `<div class="nov-grid">${goleadoresHTML}${hitosHTML}${debutsHTML}</div>`;
+}
+
+function copiarNovedadesActualizacion() {
+  const txt = _novCache.texto || '';
+  const btn = document.getElementById('nov-btn-copiar');
+  const ok = () => { if (btn) { const t = btn.textContent; btn.textContent = '✅ ¡Copiado!'; setTimeout(() => { btn.textContent = t; }, 1800); } };
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { /* sin permiso de portapapeles */ }
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+  else fallback();
 }
 
 // ── Tercera División dividida en Primera B Metropolitana y Federal A (filtro de Estadísticas > Equipos) ──
