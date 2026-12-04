@@ -1323,6 +1323,7 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .nov-lista li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .nov-sub{font-size:12px;color:var(--texto-3)}
 .nov-tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--fondo-3);color:var(--texto-2);white-space:nowrap}
+.nov-titulo-seccion{margin:26px 0 -4px;font-family:var(--fuente-titulo);font-size:20px;letter-spacing:1px;color:var(--texto-1);padding-bottom:6px;border-bottom:1px solid var(--borde)}
 .nov-vacio{font-size:13px;color:var(--texto-3);font-style:italic}
 .estab-btn.activo,.estab-btn.activo:hover{background:var(--azul);color:#0a0a23;border-color:var(--azul)}
 
@@ -7763,7 +7764,97 @@ function calcularNovedadesActualizacion() {
     .sort((x, y) => x.localeCompare(y, 'es'));
   const debuts = { jugadores: debutJug.length, goleadores: debutGoleadores, equipos: debutEquipos };
 
-  return { vacio: false, resumen, goleadores, hitos, debuts };
+  const eq = _novEquiposActualizacion(antesL, jugados, nuevosL);
+  return { vacio: false, resumen, goleadores, hitos, debuts, eq };
+}
+
+
+// ── Novedades de EQUIPOS ──
+const NOV_HITOS_EQ_GF = [100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000];
+const NOV_HITOS_EQ_PJ = [100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000];
+const NOV_HITOS_EQ_PG = [50, 100, 250, 500, 750, 1000, 1500, 2000];
+
+// Totales por equipo (sin filtros) de una lista de partidos: PJ, PG, PE, PP, GF, GC y vallas invictas
+function _novAgregarEquipos(lista) {
+  const extintos = new Set(equiposArr.filter(e => e.Division === 'Extintos').map(e => String(e.ID_Equipo)));
+  const r = {};
+  const ini = id => (r[id] = r[id] || { pj:0, pg:0, pe:0, pp:0, gf:0, gc:0, vi:0 });
+  lista.forEach(p => {
+    const l = p.Local_ID, v = p.Visitante_ID;
+    if (!l || !v) return;
+    const gl = parseInt(p.Goles_Local) || 0, gv = parseInt(p.Goles_Visitante) || 0;
+    const L = ini(l), V = ini(v);
+    L.pj++; V.pj++; L.gf += gl; L.gc += gv; V.gf += gv; V.gc += gl;
+    if (gv === 0) L.vi++;
+    if (gl === 0) V.vi++;
+    let res = 'e';
+    if (esDefinicionDecisiva(p.Tipo_Definicion)) res = p.ID_Ganador === l ? 'l' : (p.ID_Ganador === v ? 'v' : 'e');
+    if (res === 'l') { L.pg++; V.pp++; } else if (res === 'v') { V.pg++; L.pp++; } else { L.pe++; V.pe++; }
+  });
+  Object.keys(r).forEach(id => { if (extintos.has(String(id))) delete r[id]; });
+  return r;
+}
+
+function _novEquiposActualizacion(antesL, jugados, nuevosL) {
+  const A = _novAgregarEquipos(antesL), B = _novAgregarEquipos(jugados), N = _novAgregarEquipos(nuevosL);
+  const nom = id => equipos[id] || String(id);
+  const it = id => ({ id, nombre: nom(id) });
+  const campo = (St, k) => { const o = {}; Object.keys(St).forEach(id => { o[id] = St[id][k]; }); return o; };
+
+  // Quiénes más sumaron en la actualización
+  const top = (k, n = 5) => Object.keys(N).filter(id => N[id][k] > 0)
+    .sort((a, b) => N[b][k] - N[a][k] || N[b].pj - N[a].pj || nom(a).localeCompare(nom(b), 'es'))
+    .slice(0, n).map(id => ({ ...it(id), n: N[id][k], pj: N[id].pj, total: (B[id] || {})[k] || 0 }));
+  const masGoles = top('gf'), masVictorias = top('pg'), vallas = top('vi');
+
+  // Movimientos en el ranking histórico (los empatados comparten puesto)
+  const rGFa = _novRango(campo(A, 'gf')), rGFb = _novRango(campo(B, 'gf'));
+  const rPGa = _novRango(campo(A, 'pg')), rPGb = _novRango(campo(B, 'pg'));
+  const mover = (rA, rB, k, signo) => Object.keys(B)
+    .filter(id => rA(id) !== null && (signo > 0 ? rB(id) < rA(id) : (rB(id) > rA(id) && rA(id) <= 200)))
+    .map(id => ({ ...it(id), rAntes: rA(id), rAhora: rB(id), valor: B[id][k], mov: Math.abs(rA(id) - rB(id)), sumo: N[id] ? N[id][k] : 0 }))
+    .sort((x, y) => y.mov - x.mov || x.rAhora - y.rAhora).slice(0, 5);
+  const subieronGF = mover(rGFa, rGFb, 'gf', 1), bajaronGF = mover(rGFa, rGFb, 'gf', -1);
+  const subieronPG = mover(rPGa, rPGb, 'pg', 1), bajaronPG = mover(rPGa, rPGb, 'pg', -1);
+  const entraronTop10 = Object.keys(B).filter(id => rGFb(id) <= 10 && (rGFa(id) === null || rGFa(id) > 10))
+    .map(id => ({ ...it(id), rAntes: rGFa(id), rAhora: rGFb(id), valor: B[id].gf }));
+  const lidGF = Object.keys(B).filter(id => rGFb(id) === 1).map(it);
+  const lidGFAntes = Object.keys(A).filter(id => rGFa(id) === 1).map(it);
+  const cambioLiderGF = lidGF.map(e => e.id).sort().join('|') !== lidGFAntes.map(e => e.id).sort().join('|');
+
+  // Hitos de equipos
+  const cruces = (k, hitos) => {
+    const out = [];
+    Object.keys(B).forEach(id => {
+      const antes = (A[id] || {})[k] || 0, ahora = B[id][k];
+      let m = null; hitos.forEach(h => { if (antes < h && ahora >= h) m = h; });
+      if (m) out.push({ ...it(id), hito: m, valor: ahora });
+    });
+    return out.sort((x, y) => y.hito - x.hito || y.valor - x.valor || x.nombre.localeCompare(y.nombre, 'es'));
+  };
+  const hitos = { gf: cruces('gf', NOV_HITOS_EQ_GF), pj: cruces('pj', NOV_HITOS_EQ_PJ), pg: cruces('pg', NOV_HITOS_EQ_PG) };
+
+  // Destacados de los partidos nuevos
+  const fmt = p => ({
+    local: nom(p.Local_ID), visitante: nom(p.Visitante_ID),
+    gl: parseInt(p.Goles_Local) || 0, gv: parseInt(p.Goles_Visitante) || 0,
+    fecha: normalizarFechaISO(p.Fecha) || '',
+  });
+  const conGoles = nuevosL.map(p => ({ ...fmt(p) }));
+  const maxDif = Math.max(0, ...conGoles.map(m => Math.abs(m.gl - m.gv)));
+  const goleadas = maxDif >= 2 ? conGoles.filter(m => Math.abs(m.gl - m.gv) === maxDif).slice(0, 3) : [];
+  const maxTot = Math.max(0, ...conGoles.map(m => m.gl + m.gv));
+  const masGolesPartido = maxTot > 0 ? conGoles.filter(m => m.gl + m.gv === maxTot).slice(0, 3) : [];
+  const empates00 = conGoles.filter(m => m.gl === 0 && m.gv === 0).length;
+  const localGana = conGoles.filter(m => m.gl > m.gv).length, visitGana = conGoles.filter(m => m.gv > m.gl).length;
+  const empates = conGoles.length - localGana - visitGana;
+  const eqJugaron = Object.keys(N).length;
+  const sinGolear = Object.keys(N).filter(id => N[id].pj >= 3 && N[id].gf === 0).sort((a, b) => N[b].pj - N[a].pj).slice(0, 5).map(id => ({ ...it(id), pj: N[id].pj }));
+  const plenos = Object.keys(N).filter(id => N[id].pj >= 3 && N[id].pg === N[id].pj).sort((a, b) => N[b].pj - N[a].pj).slice(0, 5).map(id => ({ ...it(id), pj: N[id].pj }));
+  const sinGanar = Object.keys(N).filter(id => N[id].pj >= 3 && N[id].pg === 0).sort((a, b) => N[b].pj - N[a].pj || N[b].pp - N[a].pp).slice(0, 5).map(id => ({ ...it(id), pj: N[id].pj, pp: N[id].pp }));
+
+  return { masGoles, masVictorias, vallas, subieronGF, bajaronGF, subieronPG, bajaronPG, entraronTop10, lidGF, cambioLiderGF, liderGFvalor: lidGF.length ? B[lidGF[0].id].gf : 0,
+           hitos, goleadas, masGolesPartido, empates00, localGana, visitGana, empates, eqJugaron, plenos, sinGolear, sinGanar };
 }
 
 function _novFechaRango(r) {
@@ -7806,6 +7897,28 @@ function textoNovedadesActualizacion(nov) {
     if (d.jugadores) L.push(`• ${d.jugadores} ${_novPlural(d.jugadores, 'jugador debuta', 'jugadores debutan')} en la base de datos`);
     if (d.goleadores.length) L.push('• Debutantes que ya convirtieron: ' + lim(d.goleadores, e => `${e.nombre} (${e.goles})`));
     if (d.equipos.length) L.push('• Equipos nuevos: ' + lim(d.equipos, x => x));
+  }
+
+  const q = nov.eq;
+  if (q) {
+    const sc = x => `${x.nombre}`;
+    L.push(''); L.push('🛡️ EQUIPOS');
+    if (q.masGoles.length) L.push('• Más goles en esta actualización: ' + lim(q.masGoles, e => `${e.nombre} (+${e.n})`));
+    if (q.masVictorias.length) L.push('• Más victorias: ' + lim(q.masVictorias, e => `${e.nombre} (${e.n})`));
+    if (q.vallas.length) L.push('• Vallas invictas: ' + lim(q.vallas, e => `${e.nombre} (${e.n})`));
+    if (q.lidGF.length) L.push(`• Equipo más goleador de la historia: ${q.lidGF.map(sc).join(' y ')} (${q.liderGFvalor})` + (q.cambioLiderGF ? ' — ¡nuevo líder!' : ''));
+    if (q.entraronTop10.length) L.push('• Entraron al top 10 de goles a favor: ' + lim(q.entraronTop10, e => `${e.nombre} (${e.rAhora}°)`));
+    if (q.subieronGF.length) L.push('• Más subieron en goles a favor: ' + lim(q.subieronGF, e => `${e.nombre} (del ${e.rAntes}° al ${e.rAhora}°)`));
+    if (q.bajaronGF.length) L.push('• Más bajaron en goles a favor: ' + lim(q.bajaronGF, e => `${e.nombre} (del ${e.rAntes}° al ${e.rAhora}°)`));
+    if (q.subieronPG.length) L.push('• Más subieron en victorias: ' + lim(q.subieronPG, e => `${e.nombre} (del ${e.rAntes}° al ${e.rAhora}°)`));
+    if (q.bajaronPG.length) L.push('• Más bajaron en victorias: ' + lim(q.bajaronPG, e => `${e.nombre} (del ${e.rAntes}° al ${e.rAhora}°)`));
+    const hq = (arr, u) => { const g = {}; arr.forEach(e => { (g[e.hito] = g[e.hito] || []).push(e.nombre); });
+      Object.keys(g).map(Number).sort((a, b) => b - a).slice(0, 4).forEach(m => L.push(`• Hito de equipo — ${m} ${u}: ` + lim(g[m], x => x))); };
+    hq(q.hitos.gf, 'goles'); hq(q.hitos.pj, 'partidos'); hq(q.hitos.pg, 'victorias');
+    const pt = m => `${m.local} ${m.gl}-${m.gv} ${m.visitante}`;
+    if (q.goleadas.length) L.push('• Mayor goleada: ' + q.goleadas.map(pt).join(' | '));
+    if (q.masGolesPartido.length) L.push('• Partido con más goles: ' + q.masGolesPartido.map(pt).join(' | '));
+    L.push(`• Resultados: ${q.localGana} ${_novPlural(q.localGana, 'victoria local', 'victorias locales')}, ${q.empates} ${_novPlural(q.empates, 'empate', 'empates')}, ${q.visitGana} ${_novPlural(q.visitGana, 'victoria visitante', 'victorias visitantes')}`);
   }
   return L.join('\n');
 }
@@ -7893,7 +8006,81 @@ function renderNovedadesActualizacion() {
       ${d.equipos.length ? `<ul class="nov-lista">${d.equipos.slice(0, NOV_MAX_ITEMS).map(n => `<li>${typeof escudoImg === 'function' ? escudoImg(n, 18) : ''}<b>${_novEsc(n)}</b></li>`).join('')}${mas(d.equipos)}</ul>` : vacio('Ningún equipo nuevo.')}
     </div>`;
 
-  cont.innerHTML = resumenHTML + `<div class="nov-grid">${goleadoresHTML}${hitosHTML}${debutsHTML}</div>`;
+
+  // ── EQUIPOS ──
+  const q = nov.eq;
+  const eqn = e => `${typeof escudoImg === 'function' ? escudoImg(e.nombre, 18) : ''}<b>${_novEsc(e.nombre)}</b>`;
+  const ul = (arr, f, vacioTxt) => arr.length ? `<ul class="nov-lista">${arr.slice(0, NOV_MAX_ITEMS).map(f).join('')}${mas(arr)}</ul>` : vacio(vacioTxt);
+  const sub = t => `<div class="nov-sub" style="margin:12px 0 6px;">${t}</div>`;
+  const mov = (e, sube) => `<li>${eqn(e)} <span class="nov-tag" style="color:var(--${sube ? 'verde' : 'rojo'});">${sube ? '▲' : '▼'} ${e.mov}</span><span class="nov-sub">del ${e.rAntes}° al ${e.rAhora}° (${e.valor})</span></li>`;
+  const partidoTxt = m => `<li><span>${_novEsc(m.local)}</span> <span class="nov-tag">${m.gl} - ${m.gv}</span> <span>${_novEsc(m.visitante)}</span>${m.fecha ? `<span class="nov-sub">${_novEsc(formatearFechaDisplay(m.fecha))}</span>` : ''}</li>`;
+
+  const eqSumaronHTML = `
+    <div class="nov-card">
+      <h3>🛡️ Equipos que más sumaron</h3>
+      <div class="nov-sub" style="margin-bottom:6px;">Más goles a favor</div>
+      ${ul(q.masGoles, e => `<li>${eqn(e)} <span class="nov-tag">+${e.n}</span><span class="nov-sub">en ${e.pj} PJ · total ${e.total}</span></li>`, 'Sin goles cargados.')}
+      ${sub('Más victorias')}
+      ${ul(q.masVictorias, e => `<li>${eqn(e)} <span class="nov-tag" style="color:var(--verde);">+${e.n}</span><span class="nov-sub">en ${e.pj} PJ · total ${e.total}</span></li>`, 'Sin victorias cargadas.')}
+      ${sub('Vallas invictas')}
+      ${ul(q.vallas, e => `<li>${eqn(e)} <span class="nov-tag">${e.n} ${_novPlural(e.n, 'valla', 'vallas')}</span></li>`, 'Ninguna en esta actualización.')}
+    </div>`;
+
+  const liderEqTxt = q.lidGF.length
+    ? `<ul class="nov-lista"><li>👑 <span>${q.lidGF.map(eqn).join(' y ')}</span> <span class="nov-tag">${q.liderGFvalor} goles</span>${q.cambioLiderGF ? ' <span class="nov-tag" style="background:var(--verde);color:#0a0a23;">nuevo líder</span>' : ''}</li></ul>` : '';
+  const eqMovHTML = `
+    <div class="nov-card">
+      <h3>📈 Movimientos en el ranking</h3>
+      <div class="nov-sub" style="margin-bottom:6px;">Equipo más goleador de la historia</div>
+      ${liderEqTxt}
+      ${sub('Entraron al top 10 de goles a favor')}
+      ${ul(q.entraronTop10, e => `<li>${eqn(e)} <span class="nov-tag">${e.rAhora}° · ${e.valor}</span><span class="nov-sub">${e.rAntes === null ? 'antes no figuraba' : 'estaba ' + e.rAntes + '°'}</span></li>`, 'Nadie nuevo en el top 10.')}
+      ${sub('Más subieron en goles a favor')}
+      ${ul(q.subieronGF, e => mov(e, true), 'Sin movimientos.')}
+      ${sub('Más bajaron en goles a favor (entre los 200 primeros)')}
+      ${ul(q.bajaronGF, e => mov(e, false), 'Sin movimientos.')}
+      ${sub('Más subieron en victorias')}
+      ${ul(q.subieronPG, e => mov(e, true), 'Sin movimientos.')}
+      ${sub('Más bajaron en victorias (entre los 200 primeros)')}
+      ${ul(q.bajaronPG, e => mov(e, false), 'Sin movimientos.')}
+    </div>`;
+
+  const listaHitosEq = (arr, unidad) => arr.length
+    ? `<ul class="nov-lista">${arr.slice(0, NOV_MAX_ITEMS).map(e => `<li>${eqn(e)} <span class="nov-tag">${e.hito} ${unidad}</span><span class="nov-sub">ahora ${e.valor}</span></li>`).join('')}${mas(arr)}</ul>`
+    : vacio('Ninguno en esta actualización.');
+  const eqHitosHTML = `
+    <div class="nov-card">
+      <h3>🏆 Hitos de equipos</h3>
+      <div class="nov-sub" style="margin-bottom:6px;">En goles a favor</div>
+      ${listaHitosEq(q.hitos.gf, 'goles')}
+      ${sub('En partidos jugados')}
+      ${listaHitosEq(q.hitos.pj, 'PJ')}
+      ${sub('En victorias')}
+      ${listaHitosEq(q.hitos.pg, 'PG')}
+    </div>`;
+
+  const eqDestHTML = `
+    <div class="nov-card">
+      <h3>🔥 Destacados de la actualización</h3>
+      <div class="nov-sub" style="margin-bottom:6px;">Mayor goleada</div>
+      ${q.goleadas.length ? `<ul class="nov-lista">${q.goleadas.map(partidoTxt).join('')}</ul>` : vacio('Sin goleadas (diferencia de 2 o más).')}
+      ${sub('Partido con más goles')}
+      ${q.masGolesPartido.length ? `<ul class="nov-lista">${q.masGolesPartido.map(partidoTxt).join('')}</ul>` : vacio('Sin goles cargados.')}
+      ${sub('Resultados de la fecha')}
+      <ul class="nov-lista">
+        <li><b>${q.localGana}</b> <span>${_novPlural(q.localGana, 'victoria local', 'victorias locales')}</span></li>
+        <li><b>${q.empates}</b> <span>${_novPlural(q.empates, 'empate', 'empates')}${q.empates00 ? ` (${q.empates00} sin goles)` : ''}</span></li>
+        <li><b>${q.visitGana}</b> <span>${_novPlural(q.visitGana, 'victoria visitante', 'victorias visitantes')}</span></li>
+      </ul>
+      ${sub('Con puntaje ideal (3 o más PJ, todas ganadas)')}
+      ${ul(q.plenos, e => `<li>${eqn(e)} <span class="nov-tag" style="color:var(--verde);">${e.pj}/${e.pj}</span></li>`, 'Ninguno.')}
+      ${sub('Sin ganar (3 o más PJ)')}
+      ${ul(q.sinGanar, e => `<li>${eqn(e)} <span class="nov-tag" style="color:var(--rojo);">0 de ${e.pj}</span>${e.pp ? `<span class="nov-sub">${e.pp} ${_novPlural(e.pp, 'derrota', 'derrotas')}</span>` : ''}</li>`, 'Ninguno.')}
+      ${sub('Sin convertir (3 o más PJ)')}
+      ${ul(q.sinGolear, e => `<li>${eqn(e)} <span class="nov-tag">0 goles</span><span class="nov-sub">en ${e.pj} PJ</span></li>`, 'Ninguno.')}
+    </div>`;
+  cont.innerHTML = resumenHTML + `<div class="nov-grid">${goleadoresHTML}${hitosHTML}${debutsHTML}</div>`
+    + `<div class="nov-titulo-seccion">🛡️ Equipos</div><div class="nov-grid">${eqSumaronHTML}${eqMovHTML}${eqHitosHTML}${eqDestHTML}</div>`;
 }
 
 function copiarNovedadesActualizacion() {
