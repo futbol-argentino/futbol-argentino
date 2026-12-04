@@ -15030,6 +15030,8 @@ function renderMovimientosAscensoDescenso() {
     </div>`;
   };
 
+  // Equipos en orden alfabético (sin distinguir tildes ni mayúsculas) dentro de cada recuadro
+  const alfa = (set) => [...set].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
   const vacio = (txt) => `<span style="font-size:12px;color:var(--texto-3);font-style:italic;">${txt}</span>`;
 
   // Grilla de ascensos / descensos de un torneo
@@ -15039,18 +15041,18 @@ function renderMovimientosAscensoDescenso() {
           ${rango === 1 && !tv.ascensos.size ? '' : (tv.promovidos.size && !tv.ascensos.size ? `<div>
             <div style="font-size:12px;font-weight:700;color:var(--verde);margin-bottom:8px;">▲ PROMOVIDOS</div>
             <div style="display:flex;flex-direction:column;gap:6px;">
-              ${[...tv.promovidos].map(e => chip(e,'asc')).join('')}
+              ${alfa(tv.promovidos).map(e => chip(e,'asc')).join('')}
             </div>
           </div>` : `<div>
             <div style="font-size:12px;font-weight:700;color:var(--verde);margin-bottom:8px;">▲ ASCIENDEN</div>
             <div style="display:flex;flex-direction:column;gap:6px;">
-              ${tv.ascensos.size ? [...tv.ascensos].map(e => chip(e,'asc')).join('') : vacio('Aún no cargado')}
+              ${tv.ascensos.size ? alfa(tv.ascensos).map(e => chip(e,'asc')).join('') : vacio('Aún no cargado')}
             </div>
           </div>`)}
           <div>
             <div style="font-size:12px;font-weight:700;color:var(--rojo);margin-bottom:8px;">▼ DESCIENDEN</div>
             <div style="display:flex;flex-direction:column;gap:6px;">
-              ${tv.descensos.size ? [...tv.descensos].map(e => chip(e,'desc')).join('') : vacio('Sin descensos registrados')}
+              ${tv.descensos.size ? alfa(tv.descensos).map(e => chip(e,'desc')).join('') : vacio('Sin descensos registrados')}
             </div>
           </div>
         </div>`;
