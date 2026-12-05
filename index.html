@@ -3307,8 +3307,20 @@ async function cargarClasicos() {
       }
       if (idA === idB) { clasicosAvisos.push(`Fila ${i + 2}: Equipo_A y Equipo_B son el mismo equipo.`); return; }
       const k = _clKey(idA, idB);
-      if (clasicosIndice[k]) { clasicosAvisos.push(`Fila ${i + 2}: ${a} vs ${b} está repetido (se usa la primera fila).`); return; }
       const imp = parseInt(r.Importancia);
+      // Clásico repetido (aunque venga con los equipos al revés): se une en silencio con el que ya existe,
+      // completando solo los datos que la primera fila dejó vacíos.
+      const previo = clasicosIndice[k];
+      if (previo) {
+        if (!previo.nombre) previo.nombre = (r.Nombre || '').trim();
+        if (!previo.alcance) previo.alcance = (r.Alcance || '').trim();
+        if (!previo.ciudad) previo.ciudad = (r.Ciudad_Zona || '').trim();
+        if (!previo.provincia) previo.provincia = (r.Provincia || '').trim();
+        if (!previo.origen) previo.origen = (r.Origen || '').trim();
+        if (!previo.desc) previo.desc = (r.Descripcion || '').trim();
+        if ([1, 2, 3].includes(imp) && imp < previo.imp) previo.imp = imp;
+        return;
+      }
       const c = {
         idx: clasicosArr.length, idA, idB,
         nombre: (r.Nombre || '').trim(), alcance: (r.Alcance || '').trim(),
