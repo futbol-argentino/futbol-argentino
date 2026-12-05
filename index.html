@@ -3285,6 +3285,9 @@ function _clNorm(s) {
   return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
+// Ciudad_Zona y Provincia admiten varios valores separados por ';' (ej: "Rosario;Santa Fe")
+function _clLista(txt) { return String(txt || '').split(';').map(x => x.trim()).filter(Boolean); }
+function _clTagsUbic(c) { return [..._clLista(c.ciudad), ..._clLista(c.provincia)].filter((v, i, a) => a.indexOf(v) === i).map(v => `<span class="nov-tag">${_novEsc(v)}</span>`).join(''); }
 function _clKey(a, b) { return [String(a), String(b)].sort().join('|'); }
 function clasicoDePartido(p) { return (p && clasicosIndice[_clKey(p.Local_ID, p.Visitante_ID)]) || null; }
 
@@ -3416,7 +3419,7 @@ function inicializarFiltrosClasicos() {
     sel.innerHTML = `<option value="">${txtTodos}</option>` + valores.map(v => `<option value="${_novEsc(v.v)}">${_novEsc(v.t)}</option>`).join('');
     if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
   };
-  const provs = [...new Set(clasicosArr.map(c => c.provincia).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  const provs = [...new Set(clasicosArr.flatMap(c => _clLista(c.provincia)))].sort((a, b) => a.localeCompare(b, 'es'));
   llenar('clasicos-filtro-provincia', provs.map(p => ({ v: p, t: p })), 'Todas las provincias');
   const alcs = [...new Set(clasicosArr.map(c => c.alcance).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   llenar('clasicos-filtro-alcance', alcs.map(p => ({ v: p, t: p })), 'Todos los alcances');
@@ -3442,7 +3445,7 @@ function renderClasicos() {
   const eq = document.getElementById('clasicos-filtro-equipo')?.value || '';
   const orden = document.getElementById('clasicos-orden')?.value || 'importancia';
   let lista = clasicosArr.filter(c => {
-    if (prov && c.provincia !== prov) return false;
+    if (prov && !_clLista(c.provincia).includes(prov)) return false;
     if (alc && c.alcance !== alc) return false;
     if (eq && c.idA !== eq && c.idB !== eq) return false;
     if (q && !_clNorm([c.nombre, equipos[c.idA], equipos[c.idB], c.ciudad, c.provincia].join(' ')).includes(q)) return false;
@@ -3464,7 +3467,7 @@ function renderClasicos() {
       <div class="cl-card-top">${escudoImg(nA, 44)}<span class="cl-vs">VS</span>${escudoImg(nB, 44)}</div>
       <div class="cl-card-nombre">${_novEsc(_clTitulo(c))}</div>
       ${c.nombre ? `<div class="nov-sub" style="text-align:center;">${_novEsc(nA)} vs ${_novEsc(nB)}</div>` : ''}
-      <div class="cl-tags">${c.alcance ? `<span class="nov-tag">${_novEsc(c.alcance)}</span>` : ''}${c.provincia ? `<span class="nov-tag">${_novEsc(c.provincia)}</span>` : ''}</div>
+      <div class="cl-tags">${c.alcance ? `<span class="nov-tag">${_novEsc(c.alcance)}</span>` : ''}${_clLista(c.provincia).map(v => `<span class="nov-tag">${_novEsc(v)}</span>`).join('')}</div>
       ${S.pj ? `${_clBarra(S)}<div class="cl-card-res"><span style="color:${_clColA}">${S.gA}</span><span style="color:${_clColE}">${S.e}</span><span style="color:${_clColB}">${S.gB}</span></div>
       <div class="nov-sub" style="text-align:center;">${S.pj} ${_novPlural(S.pj, 'partido', 'partidos')} registrados</div>`
         : `<div class="nov-sub" style="text-align:center;margin-top:10px;">Sin partidos registrados</div>`}
@@ -3508,7 +3511,7 @@ function renderDetalleClasico(c) {
   let h = `<button class="cl-btn" onclick="mostrarListaClasicos()">← Todos los clásicos</button>
     <div class="cl-hero">${eqHdr(c.idA, nA)}
       <div class="cl-hero-centro"><div class="cl-hero-titulo">${_novEsc(_clTitulo(c))}</div><div class="cl-vs-big">VS</div>
-        <div class="cl-tags">${c.alcance ? `<span class="nov-tag">${_novEsc(c.alcance)}</span>` : ''}${c.ciudad ? `<span class="nov-tag">${_novEsc(c.ciudad)}</span>` : ''}${c.provincia ? `<span class="nov-tag">${_novEsc(c.provincia)}</span>` : ''}</div>
+        <div class="cl-tags">${c.alcance ? `<span class="nov-tag">${_novEsc(c.alcance)}</span>` : ''}${_clTagsUbic(c)}</div>
       </div>${eqHdr(c.idB, nB)}</div>`;
   if (c.origen || c.desc) h += `<div class="nov-card" style="margin-bottom:16px;">${c.origen ? `<div class="nov-sub" style="margin-bottom:6px;"><b>Origen:</b> ${_novEsc(c.origen)}</div>` : ''}${c.desc ? `<div style="font-size:14px;line-height:1.55;color:var(--texto-1);">${_novEsc(c.desc)}</div>` : ''}</div>`;
   if (!S.pj) { cont.innerHTML = h + `<div class="nov-card"><div class="nov-vacio">Todavía no hay partidos registrados entre ${_novEsc(nA)} y ${_novEsc(nB)} en la base.</div></div>`; return; }
