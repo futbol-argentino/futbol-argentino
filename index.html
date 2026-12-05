@@ -1323,6 +1323,48 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .nov-lista li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .nov-sub{font-size:12px;color:var(--texto-3)}
 .nov-tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--fondo-3);color:var(--texto-2);white-space:nowrap}
+.cl-input{width:100%;box-sizing:border-box;background:var(--fondo-3);border:1px solid var(--borde);border-radius:8px;padding:9px 12px;color:var(--texto-1);font-family:var(--fuente-cuerpo);font-size:14px}
+.cl-input:focus{outline:none;border-color:var(--borde-activo)}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.cl-card{background:var(--fondo-2);border:1px solid var(--borde);border-radius:14px;padding:16px;cursor:pointer;transition:var(--trans)}
+.cl-card:hover{border-color:var(--borde-activo);transform:translateY(-2px);box-shadow:var(--sombra-card)}
+.cl-card-top{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px}
+.cl-vs{font-family:var(--fuente-titulo);font-size:16px;letter-spacing:1px;color:var(--texto-3)}
+.cl-card-nombre{font-family:var(--fuente-titulo);font-size:21px;text-align:center;margin:10px 0 2px;color:var(--texto-1);line-height:1.15}
+.cl-tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.cl-barra{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--fondo-3);margin-top:8px}
+.cl-barra span{display:block;height:100%}
+.cl-card-res{display:flex;justify-content:space-around;font-family:var(--fuente-mono);font-size:15px;font-weight:700;margin:8px 0 2px}
+.cl-btn{background:var(--fondo-3);border:1px solid var(--borde-hover);color:var(--texto-1);border-radius:8px;padding:8px 14px;font-family:var(--fuente-cuerpo);font-size:13px;font-weight:600;cursor:pointer;transition:var(--trans)}
+.cl-btn:hover{border-color:var(--borde-activo)}
+.cl-hero{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;background:var(--fondo-2);border:1px solid var(--borde);border-radius:14px;padding:22px 16px;margin:16px 0}
+.cl-hero-eq{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;min-width:140px;text-align:center}
+.cl-hero-nombre-eq{font-family:var(--fuente-titulo);font-size:22px;color:var(--texto-1)}
+.cl-hero-centro{text-align:center;max-width:320px}
+.cl-hero-titulo{font-family:var(--fuente-titulo);font-size:28px;color:var(--oro);line-height:1.1}
+.cl-vs-big{font-family:var(--fuente-titulo);font-size:20px;color:var(--texto-3);margin:4px 0}
+.cl-trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:12px}
+.cl-big{font-family:var(--fuente-titulo);font-size:40px;line-height:1}
+.cl-lbl{font-size:12px;color:var(--texto-2);margin-top:2px}
+.cl-chips{display:flex;gap:6px;flex-wrap:wrap}
+.cl-chip{font-family:var(--fuente-mono);font-size:12px;font-weight:700;border:1.5px solid;border-radius:8px;padding:3px 8px;cursor:pointer;background:var(--fondo-3)}
+.cl-chip-btn{background:var(--fondo-3);border:1px solid var(--borde-hover);color:var(--texto-1);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--fuente-cuerpo)}
+.cl-chip-btn:hover{border-color:var(--borde-activo)}
+#detalle-clasicos{gap:8px;flex-wrap:wrap;margin:10px 0 14px;display:none}
+.cl-partido{cursor:pointer}
+.cl-partido:hover{color:var(--celeste-claro)}
+.cl-tabla-wrap{overflow-x:auto}
+.cl-tabla{width:100%;border-collapse:collapse;font-size:13px}
+.cl-tabla th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--texto-3);padding:6px 8px;text-align:center;border-bottom:1px solid var(--borde)}
+.cl-tabla td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--borde);color:var(--texto-1)}
+.cl-tabla td:first-child{text-align:left}
+.cl-tabla-part td:first-child{white-space:nowrap}
+.cl-fila{cursor:pointer}
+.cl-fila:hover td{background:var(--fondo-3)}
+.cl-oculto{display:none}
+.cl-aviso{background:rgba(245,158,11,.1);border:1px solid var(--amarillo);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:var(--texto-1)}
+.cl-aviso ul{margin:6px 0 0;padding-left:18px}
+@media(max-width:560px){.cl-hero{gap:10px}.cl-hero-titulo{font-size:24px}.cl-big{font-size:34px}}
 .nov-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:760px){.nov-grid-2{grid-template-columns:1fr}}
 .nov-titulo-seccion{margin:26px 0 -4px;font-family:var(--fuente-titulo);font-size:20px;letter-spacing:1px;color:var(--texto-1);padding-bottom:6px;border-bottom:1px solid var(--borde)}
@@ -1358,6 +1400,10 @@ header::after{animation:none;height:4px;background:var(--azul)}
     <div class="sidebar-nav-item" onclick="cambiarTab('equipos'); cerrarSidebar();" id="menu-equipos">
       <span class="sidebar-nav-icon">🏆</span>
       <span class="sidebar-nav-texto">Equipos</span>
+    </div>
+    <div class="sidebar-nav-item" onclick="cambiarTab('clasicos'); cerrarSidebar();" id="menu-clasicos">
+      <span class="sidebar-nav-icon">⚔️</span>
+      <span class="sidebar-nav-texto">Clásicos</span>
     </div>
     <div class="sidebar-nav-item" onclick="cambiarTab('estadisticas'); cerrarSidebar();" id="menu-estadisticas">
       <span class="sidebar-nav-icon">📊</span>
@@ -1451,6 +1497,7 @@ header::after{animation:none;height:4px;background:var(--azul)}
     <button class="tab-btn activo" id="tab-hoy" onclick="cambiarTab('hoy')">Hoy</button>
     <button class="tab-btn" id="tab-buscador" onclick="cambiarTab('buscador')">Buscador</button>
     <button class="tab-btn" id="tab-equipos" onclick="cambiarTab('equipos')">Equipos</button>
+    <button class="tab-btn" id="tab-clasicos" onclick="cambiarTab('clasicos')">Clásicos</button>
     <button class="tab-btn" id="tab-estadisticas" onclick="cambiarTab('estadisticas')">Estadísticas</button>
     <button class="tab-btn" id="tab-campeones" onclick="cambiarTab('campeones')">Campeones</button>
     <button class="tab-btn" id="tab-jugadores" onclick="cambiarTab('jugadores')">Jugadores</button>
@@ -1697,6 +1744,8 @@ header::after{animation:none;height:4px;background:var(--azul)}
         <img id="detalle-escudo" class="detalle-equipo-escudo" src="" alt="" onerror="this.style.display='none'">
         <div class="detalle-equipo-nombre" id="detalle-nombre"></div>
       </div>
+
+      <div id="detalle-clasicos"></div>
 
       <!-- Stats del equipo en detalle -->
       <div class="stats-nums" id="detalle-stats" style="margin-bottom:16px;"></div>
@@ -2599,6 +2648,46 @@ header::after{animation:none;height:4px;background:var(--azul)}
   </div><!-- fin panel-estadios -->
 
   <!-- ══ TAB JUEGOS ══ -->
+  <!-- ══ CLÁSICOS ══ -->
+  <div class="tab-panel" id="panel-clasicos">
+    <div id="clasicos-vista-lista">
+      <div class="filtros-panel" style="margin-bottom:18px;">
+        <div class="filtros-titulo">⚔️ Clásicos del fútbol argentino</div>
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="filtro-grupo" style="min-width:220px;flex:1;">
+            <label class="filtro-label">Buscar</label>
+            <input id="clasicos-buscar" class="cl-input" type="text" placeholder="Clásico, equipo o ciudad…" oninput="renderClasicos()">
+          </div>
+          <div class="filtro-grupo" style="min-width:180px;">
+            <label class="filtro-label">Equipo</label>
+            <select id="clasicos-filtro-equipo" class="filtro-select" onchange="renderClasicos()"><option value="">Todos los equipos</option></select>
+          </div>
+          <div class="filtro-grupo" style="min-width:170px;">
+            <label class="filtro-label">Provincia</label>
+            <select id="clasicos-filtro-provincia" class="filtro-select" onchange="renderClasicos()"><option value="">Todas las provincias</option></select>
+          </div>
+          <div class="filtro-grupo" style="min-width:150px;">
+            <label class="filtro-label">Alcance</label>
+            <select id="clasicos-filtro-alcance" class="filtro-select" onchange="renderClasicos()"><option value="">Todos los alcances</option></select>
+          </div>
+          <div class="filtro-grupo" style="min-width:170px;">
+            <label class="filtro-label">Ordenar por</label>
+            <select id="clasicos-orden" class="filtro-select" onchange="renderClasicos()">
+              <option value="importancia">Más importantes</option>
+              <option value="partidos">Más partidos</option>
+              <option value="parejos">Más parejos</option>
+              <option value="nombre">Nombre (A-Z)</option>
+            </select>
+          </div>
+        </div>
+        <div id="clasicos-cuenta" class="nov-sub" style="margin-top:10px;"></div>
+      </div>
+      <div id="clasicos-avisos"></div>
+      <div id="clasicos-lista"><div class="nov-vacio">Cargando clásicos…</div></div>
+    </div>
+    <div id="clasicos-vista-detalle" style="display:none;"></div>
+  </div>
+
   <div class="tab-panel" id="panel-juegos">
 
     <!-- Menú de juegos -->
@@ -3179,6 +3268,330 @@ const URL_HOY        = 'Hoy.csv';
 const URL_JUGADORES  = 'Jugadores.csv';
 const URL_ESTADIOS   = 'Estadios.csv';
 
+// ═══════════════════════════════════════════════════════════════
+//  CLÁSICOS  (datos en Clasicos.csv: una fila por clásico)
+//  Columnas: Equipo_A, Equipo_B, Nombre, Alcance, Ciudad_Zona, Provincia, Origen, Descripcion, Importancia
+//  Los nombres de Equipo_A / Equipo_B deben ser iguales a los de Equipos.csv.
+//  Todas las estadísticas se calculan solas con Partidos.csv.
+// ═══════════════════════════════════════════════════════════════
+const URL_CLASICOS = 'Clasicos.csv';
+let clasicosArr = [];            // clásicos válidos
+let clasicosAvisos = [];         // filas con problemas (equipo no encontrado, duplicado, etc.)
+let clasicosIndice = {};         // 'idMenor|idMayor' → clásico
+let clasicosCargados = false;
+let clasicoActual = null;
+
+function _clNorm(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function _clKey(a, b) { return [String(a), String(b)].sort().join('|'); }
+function clasicoDePartido(p) { return (p && clasicosIndice[_clKey(p.Local_ID, p.Visitante_ID)]) || null; }
+
+async function cargarClasicos() {
+  clasicosArr = []; clasicosAvisos = []; clasicosIndice = {};
+  try {
+    let txt = await fetchWithCache(URL_CLASICOS, true);
+    txt = txt.replace(/^\uFEFF/, '').replace(/\r/g, '');
+    const filas = csvToArray(txt);
+    const mapa = {};
+    equiposArr.forEach(e => { const k = _clNorm(e.Nombre_Equipo); if (k && !(k in mapa)) mapa[k] = e.ID_Equipo; });
+    filas.forEach((r, i) => {
+      const a = (r.Equipo_A || '').trim(), b = (r.Equipo_B || '').trim();
+      if (!a && !b) return;
+      const idA = mapa[_clNorm(a)], idB = mapa[_clNorm(b)];
+      if (!idA || !idB) {
+        const falta = [!idA ? a : null, !idB ? b : null].filter(Boolean).join(' y ');
+        clasicosAvisos.push(`Fila ${i + 2}: no encontré "${falta}" en Equipos.csv (revisá que esté escrito igual).`);
+        return;
+      }
+      if (idA === idB) { clasicosAvisos.push(`Fila ${i + 2}: Equipo_A y Equipo_B son el mismo equipo.`); return; }
+      const k = _clKey(idA, idB);
+      if (clasicosIndice[k]) { clasicosAvisos.push(`Fila ${i + 2}: ${a} vs ${b} está repetido (se usa la primera fila).`); return; }
+      const imp = parseInt(r.Importancia);
+      const c = {
+        idx: clasicosArr.length, idA, idB,
+        nombre: (r.Nombre || '').trim(), alcance: (r.Alcance || '').trim(),
+        ciudad: (r.Ciudad_Zona || '').trim(), provincia: (r.Provincia || '').trim(),
+        origen: (r.Origen || '').trim(), desc: (r.Descripcion || '').trim(),
+        imp: [1, 2, 3].includes(imp) ? imp : 3
+      };
+      clasicosArr.push(c); clasicosIndice[k] = c;
+    });
+  } catch (e) { clasicosAvisos.push('No pude cargar Clasicos.csv (¿está subido al repositorio junto al index?).'); }
+  clasicosCargados = true;
+}
+
+// ── Cálculo de estadísticas ──
+function _clPartidosDe(c) {
+  if (c._pj) return c._pj;
+  const L = partidos.filter(p => esPartidoJugado(p) &&
+      ((p.Local_ID === c.idA && p.Visitante_ID === c.idB) || (p.Local_ID === c.idB && p.Visitante_ID === c.idA)))
+    .map(p => {
+      const aLocal = p.Local_ID === c.idA;
+      const gl = parseInt(p.Goles_Local) || 0, gv = parseInt(p.Goles_Visitante) || 0;
+      const r = resultadoParaEquipo(p, c.idA); // G | E | P desde la mirada de A
+      return { p, iso: normalizarFechaISO(p.Fecha) || '', aLocal, gA: aLocal ? gl : gv, gB: aLocal ? gv : gl,
+               res: r, neutral: p.Tipo_Definicion === '3' || p.Tipo_Definicion === '4',
+               torneo: temporadas[p.ID_Temporada] || p.Competencia || p.Torneo || p.Fase || '' };
+    });
+  L.sort((x, y) => (x.iso < y.iso ? -1 : x.iso > y.iso ? 1 : Number(x.p.ID_Partido) - Number(y.p.ID_Partido)));
+  c._pj = L; return L;
+}
+
+function clStats(c) {
+  if (c._st) return c._st;
+  const L = _clPartidosDe(c);
+  const S = { L, pj: L.length, gA: 0, e: 0, gB: 0, golesA: 0, golesB: 0, pen: 0, penA: 0, penB: 0 };
+  let wA = 0, wB = 0, uA = 0, uB = 0, mwA = 0, mwB = 0, muA = 0, muB = 0;
+  L.forEach(m => {
+    if (m.res === 'G') S.gA++; else if (m.res === 'P') S.gB++; else S.e++;
+    S.golesA += m.gA; S.golesB += m.gB;
+    if (esDefinicionPorPenales(m.p.Tipo_Definicion)) {
+      S.pen++; if (m.p.ID_Ganador === c.idA) S.penA++; else if (m.p.ID_Ganador === c.idB) S.penB++;
+    }
+    wA = m.res === 'G' ? wA + 1 : 0; wB = m.res === 'P' ? wB + 1 : 0;
+    uA = m.res !== 'P' ? uA + 1 : 0; uB = m.res !== 'G' ? uB + 1 : 0;
+    mwA = Math.max(mwA, wA); mwB = Math.max(mwB, wB); muA = Math.max(muA, uA); muB = Math.max(muB, uB);
+  });
+  S.racha = { wA, wB, uA, uB }; S.max = { wA: mwA, wB: mwB, uA: muA, uB: muB };
+  const mejor = (fn) => L.reduce((best, m) => { const v = fn(m); return v > 0 && (!best || v >= best.v) ? { v, m } : best; }, null);
+  S.goleadaA = mejor(m => m.gA - m.gB); S.goleadaB = mejor(m => m.gB - m.gA);
+  S.masGoles = mejor(m => m.gA + m.gB);
+  S.empateGoles = mejor(m => (m.gA === m.gB ? m.gA + m.gB : 0));
+  // local / visitante (se excluyen canchas neutrales)
+  const loc = { A: { pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0 }, B: { pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0 } };
+  S.neutrales = 0;
+  L.forEach(m => {
+    if (m.neutral) { S.neutrales++; return; }
+    const o = m.aLocal ? loc.A : loc.B;
+    o.pj++; o.gf += m.aLocal ? m.gA : m.gB; o.gc += m.aLocal ? m.gB : m.gA;
+    if (m.res === 'E') o.e++; else if ((m.res === 'G') === m.aLocal) o.g++; else o.p++;
+  });
+  S.loc = loc;
+  // por década y por competencia
+  const agr = (keyFn) => { const o = {}; L.forEach(m => { const k = keyFn(m); if (k === null) return;
+      const r = o[k] = o[k] || { k, pj: 0, a: 0, e: 0, b: 0, goles: 0 };
+      r.pj++; r.goles += m.gA + m.gB; if (m.res === 'G') r.a++; else if (m.res === 'P') r.b++; else r.e++; }); return o; };
+  S.decadas = Object.values(agr(m => { const y = anioPartido(m.p); return y ? Math.floor(y / 10) * 10 : null; })).sort((x, y) => x.k - y.k);
+  S.comps = Object.values(agr(m => _nombreBaseTorneo(m.torneo) || 'Sin torneo')).sort((x, y) => y.pj - x.pj || String(x.k).localeCompare(String(y.k), 'es'));
+  c._st = S; return S;
+}
+
+// ── Piezas de HTML ──
+const _clColA = 'var(--verde)', _clColB = 'var(--oro)', _clColE = 'var(--texto-3)';
+function _clBarra(S) {
+  if (!S.pj) return '';
+  const w = n => (n / S.pj * 100).toFixed(2) + '%';
+  return `<div class="cl-barra"><span style="width:${w(S.gA)};background:${_clColA}"></span><span style="width:${w(S.e)};background:${_clColE}"></span><span style="width:${w(S.gB)};background:${_clColB}"></span></div>`;
+}
+function _clPct(n, t) { return t ? Math.round(n / t * 100) + '%' : '0%'; }
+function _clPartidoLi(m, extra) {
+  const nl = equipos[m.p.Local_ID] || m.p.Local_ID, nv = equipos[m.p.Visitante_ID] || m.p.Visitante_ID;
+  const f = m.iso ? formatearFechaDisplay(m.iso) : '';
+  return `<li class="cl-partido" onclick="verPartido('${m.p.ID_Partido}')" title="Ver partido">
+    ${f ? `<span class="nov-sub">${_novEsc(f)}</span>` : ''}<span>${_novEsc(nl)}</span>
+    <span class="nov-tag">${m.p.Goles_Local} - ${m.p.Goles_Visitante}</span><span>${_novEsc(nv)}</span>
+    ${extra ? `<span class="nov-sub">${extra}</span>` : ''}${m.torneo ? `<span class="nov-sub">${_novEsc(_nombreBaseTorneo(m.torneo))}</span>` : ''}</li>`;
+}
+function _clTitulo(c) { return c.nombre || `${equipos[c.idA]} vs ${equipos[c.idB]}`; }
+
+// ── Filtros y listado ──
+function inicializarFiltrosClasicos() {
+  const llenar = (id, valores, txtTodos) => {
+    const sel = document.getElementById(id); if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = `<option value="">${txtTodos}</option>` + valores.map(v => `<option value="${_novEsc(v.v)}">${_novEsc(v.t)}</option>`).join('');
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  };
+  const provs = [...new Set(clasicosArr.map(c => c.provincia).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  llenar('clasicos-filtro-provincia', provs.map(p => ({ v: p, t: p })), 'Todas las provincias');
+  const alcs = [...new Set(clasicosArr.map(c => c.alcance).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  llenar('clasicos-filtro-alcance', alcs.map(p => ({ v: p, t: p })), 'Todos los alcances');
+  const ids = [...new Set(clasicosArr.flatMap(c => [c.idA, c.idB]))];
+  const eqs = ids.map(id => ({ v: id, t: equipos[id] })).sort((a, b) => a.t.localeCompare(b.t, 'es'));
+  llenar('clasicos-filtro-equipo', eqs, 'Todos los equipos');
+}
+
+function renderClasicos() {
+  const cont = document.getElementById('clasicos-lista'); if (!cont) return;
+  const cuenta = document.getElementById('clasicos-cuenta');
+  const avisos = document.getElementById('clasicos-avisos');
+  if (avisos) avisos.innerHTML = clasicosAvisos.length
+    ? `<div class="cl-aviso">⚠️ <b>Revisá Clasicos.csv:</b><ul>${clasicosAvisos.slice(0, 12).map(a => `<li>${_novEsc(a)}</li>`).join('')}</ul>${clasicosAvisos.length > 12 ? `<div>…y ${clasicosAvisos.length - 12} más.</div>` : ''}</div>` : '';
+  if (!clasicosCargados) { cont.innerHTML = '<div class="nov-vacio">Cargando clásicos…</div>'; return; }
+  if (!clasicosArr.length) {
+    if (cuenta) cuenta.textContent = '';
+    cont.innerHTML = '<div class="nov-vacio">Todavía no hay clásicos cargados. Agregalos en <b>Clasicos.csv</b>.</div>'; return;
+  }
+  const q = _clNorm(document.getElementById('clasicos-buscar')?.value);
+  const prov = document.getElementById('clasicos-filtro-provincia')?.value || '';
+  const alc = document.getElementById('clasicos-filtro-alcance')?.value || '';
+  const eq = document.getElementById('clasicos-filtro-equipo')?.value || '';
+  const orden = document.getElementById('clasicos-orden')?.value || 'importancia';
+  let lista = clasicosArr.filter(c => {
+    if (prov && c.provincia !== prov) return false;
+    if (alc && c.alcance !== alc) return false;
+    if (eq && c.idA !== eq && c.idB !== eq) return false;
+    if (q && !_clNorm([c.nombre, equipos[c.idA], equipos[c.idB], c.ciudad, c.provincia].join(' ')).includes(q)) return false;
+    return true;
+  });
+  const parejo = c => { const S = clStats(c); return S.pj ? Math.abs(S.gA - S.gB) / S.pj : 9; };
+  const nom = c => _clTitulo(c);
+  lista.sort((x, y) => {
+    if (orden === 'partidos') return clStats(y).pj - clStats(x).pj || nom(x).localeCompare(nom(y), 'es');
+    if (orden === 'parejos') return (clStats(y).pj >= 5) - (clStats(x).pj >= 5) || parejo(x) - parejo(y) || clStats(y).pj - clStats(x).pj;
+    if (orden === 'nombre') return nom(x).localeCompare(nom(y), 'es');
+    return x.imp - y.imp || clStats(y).pj - clStats(x).pj || nom(x).localeCompare(nom(y), 'es');
+  });
+  if (cuenta) cuenta.textContent = `${lista.length} ${lista.length === 1 ? 'clásico' : 'clásicos'}`;
+  if (!lista.length) { cont.innerHTML = '<div class="nov-vacio">Ningún clásico coincide con los filtros.</div>'; return; }
+  cont.innerHTML = `<div class="cl-grid">${lista.map(c => {
+    const S = clStats(c), nA = equipos[c.idA], nB = equipos[c.idB];
+    return `<div class="cl-card" onclick="abrirClasico(${c.idx})">
+      <div class="cl-card-top">${escudoImg(nA, 44)}<span class="cl-vs">VS</span>${escudoImg(nB, 44)}</div>
+      <div class="cl-card-nombre">${_novEsc(_clTitulo(c))}</div>
+      ${c.nombre ? `<div class="nov-sub" style="text-align:center;">${_novEsc(nA)} vs ${_novEsc(nB)}</div>` : ''}
+      <div class="cl-tags">${c.alcance ? `<span class="nov-tag">${_novEsc(c.alcance)}</span>` : ''}${c.provincia ? `<span class="nov-tag">${_novEsc(c.provincia)}</span>` : ''}</div>
+      ${S.pj ? `${_clBarra(S)}<div class="cl-card-res"><span style="color:${_clColA}">${S.gA}</span><span style="color:${_clColE}">${S.e}</span><span style="color:${_clColB}">${S.gB}</span></div>
+      <div class="nov-sub" style="text-align:center;">${S.pj} ${_novPlural(S.pj, 'partido', 'partidos')} registrados</div>`
+        : `<div class="nov-sub" style="text-align:center;margin-top:10px;">Sin partidos registrados</div>`}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function mostrarListaClasicos() {
+  clasicoActual = null;
+  const l = document.getElementById('clasicos-vista-lista'), d = document.getElementById('clasicos-vista-detalle');
+  if (l) l.style.display = 'block'; if (d) d.style.display = 'none';
+  inicializarFiltrosClasicos(); renderClasicos();
+}
+function abrirClasico(idx) {
+  const c = clasicosArr[idx]; if (!c) return;
+  clasicoActual = c;
+  document.getElementById('clasicos-vista-lista').style.display = 'none';
+  document.getElementById('clasicos-vista-detalle').style.display = 'block';
+  renderDetalleClasico(c);
+  window.scrollTo(0, 0);
+}
+function abrirClasicoPorEquipos(a, b) {
+  const c = clasicosIndice[_clKey(a, b)]; if (!c) return;
+  cambiarTab('clasicos'); abrirClasico(c.idx);
+}
+function irAEquipoClasico(id) {
+  cambiarTab('equipos');
+  const wrap = document.getElementById('todos-equipos-wrap'); if (wrap) wrap.style.display = 'none';
+  verDetalleEquipo(id);
+}
+function clMostrarTodosLosPartidos() {
+  document.querySelectorAll('#clasicos-vista-detalle .cl-oculto').forEach(el => el.classList.remove('cl-oculto'));
+  const b = document.getElementById('cl-btn-mas'); if (b) b.style.display = 'none';
+}
+
+// ── Detalle de un clásico ──
+function renderDetalleClasico(c) {
+  const cont = document.getElementById('clasicos-vista-detalle');
+  const S = clStats(c), nA = equipos[c.idA], nB = equipos[c.idB];
+  const eqHdr = (id, n) => `<div class="cl-hero-eq" onclick="irAEquipoClasico('${id}')" title="Ver ficha de ${_novEsc(n)}">${escudoImg(n, 84)}<div class="cl-hero-nombre-eq">${_novEsc(n)}</div></div>`;
+  let h = `<button class="cl-btn" onclick="mostrarListaClasicos()">← Todos los clásicos</button>
+    <div class="cl-hero">${eqHdr(c.idA, nA)}
+      <div class="cl-hero-centro"><div class="cl-hero-titulo">${_novEsc(_clTitulo(c))}</div><div class="cl-vs-big">VS</div>
+        <div class="cl-tags">${c.alcance ? `<span class="nov-tag">${_novEsc(c.alcance)}</span>` : ''}${c.ciudad ? `<span class="nov-tag">${_novEsc(c.ciudad)}</span>` : ''}${c.provincia ? `<span class="nov-tag">${_novEsc(c.provincia)}</span>` : ''}</div>
+      </div>${eqHdr(c.idB, nB)}</div>`;
+  if (c.origen || c.desc) h += `<div class="nov-card" style="margin-bottom:16px;">${c.origen ? `<div class="nov-sub" style="margin-bottom:6px;"><b>Origen:</b> ${_novEsc(c.origen)}</div>` : ''}${c.desc ? `<div style="font-size:14px;line-height:1.55;color:var(--texto-1);">${_novEsc(c.desc)}</div>` : ''}</div>`;
+  if (!S.pj) { cont.innerHTML = h + `<div class="nov-card"><div class="nov-vacio">Todavía no hay partidos registrados entre ${_novEsc(nA)} y ${_novEsc(nB)} en la base.</div></div>`; return; }
+
+  const L = S.L, ult = L[L.length - 1], prim = L[0];
+  const leg = `<div class="nov-sub" style="margin-top:8px;"><span style="color:${_clColA}">●</span> ${_novEsc(nA)} &nbsp; <span style="color:${_clColE}">●</span> Empate &nbsp; <span style="color:${_clColB}">●</span> ${_novEsc(nB)}</div>`;
+  // 1) Historial
+  const hist = `<div class="nov-card"><h3>📊 Historial</h3>
+    <div class="cl-trio">
+      <div><div class="cl-big" style="color:${_clColA}">${S.gA}</div><div class="cl-lbl">Victorias ${_novEsc(nA)}</div><div class="nov-sub">${_clPct(S.gA, S.pj)}</div></div>
+      <div><div class="cl-big" style="color:${_clColE}">${S.e}</div><div class="cl-lbl">Empates</div><div class="nov-sub">${_clPct(S.e, S.pj)}</div></div>
+      <div><div class="cl-big" style="color:${_clColB}">${S.gB}</div><div class="cl-lbl">Victorias ${_novEsc(nB)}</div><div class="nov-sub">${_clPct(S.gB, S.pj)}</div></div>
+    </div>${_clBarra(S)}
+    <ul class="nov-lista" style="margin-top:12px;">
+      <li><b>${S.pj}</b> <span>${_novPlural(S.pj, 'partido registrado', 'partidos registrados')}</span></li>
+      <li><b>${S.golesA + S.golesB}</b> <span>goles</span><span class="nov-sub">${_novEsc(nA)} ${S.golesA} · ${_novEsc(nB)} ${S.golesB}</span></li>
+      <li><b>${((S.golesA + S.golesB) / S.pj).toFixed(2).replace('.', ',')}</b> <span>goles por partido</span></li>
+      ${S.pen ? `<li><b>${S.pen}</b> <span>${_novPlural(S.pen, 'definición por penales', 'definiciones por penales')}</span><span class="nov-sub">${_novEsc(nA)} ${S.penA} · ${_novEsc(nB)} ${S.penB}</span></li>` : ''}
+    </ul></div>`;
+  // 2) Forma y rachas
+  const chips = L.slice(-10).reverse().map(m => {
+    const col = m.res === 'G' ? _clColA : m.res === 'P' ? _clColB : _clColE;
+    const nl = equipos[m.p.Local_ID], nv = equipos[m.p.Visitante_ID];
+    return `<span class="cl-chip" style="border-color:${col};color:${col}" onclick="verPartido('${m.p.ID_Partido}')" title="${_novEsc(nl)} ${m.p.Goles_Local}-${m.p.Goles_Visitante} ${_novEsc(nv)}${m.iso ? ' · ' + _novEsc(formatearFechaDisplay(m.iso)) : ''}">${m.gA}-${m.gB}</span>`;
+  }).join('');
+  const R = S.racha; const rach = [];
+  if (R.wA > 0) rach.push(`<b>${_novEsc(nA)}</b> suma <b>${R.wA}</b> ${_novPlural(R.wA, 'victoria seguida', 'victorias seguidas')}`);
+  else if (R.wB > 0) rach.push(`<b>${_novEsc(nB)}</b> suma <b>${R.wB}</b> ${_novPlural(R.wB, 'victoria seguida', 'victorias seguidas')}`);
+  else rach.push('El último clásico terminó en empate');
+  if (R.uA >= 3 && R.uA > R.wA) rach.push(`<b>${_novEsc(nA)}</b> lleva <b>${R.uA}</b> sin perder`);
+  if (R.uB >= 3 && R.uB > R.wB) rach.push(`<b>${_novEsc(nB)}</b> lleva <b>${R.uB}</b> sin perder`);
+  const forma = `<div class="nov-card"><h3>🔥 Forma y rachas</h3>
+    <div class="nov-sub" style="margin-bottom:6px;">Últimos ${Math.min(10, S.pj)} (el más reciente primero · marcador ${_novEsc(nA)}-${_novEsc(nB)})</div>
+    <div class="cl-chips">${chips}</div>${leg}
+    <div class="nov-sub" style="margin:14px 0 6px;">Racha actual</div>
+    <ul class="nov-lista">${rach.map(t => `<li>${t}</li>`).join('')}</ul>
+    <div class="nov-sub" style="margin:14px 0 6px;">Mayores rachas de la historia</div>
+    <ul class="nov-lista">
+      <li><span>Victorias seguidas</span><span class="nov-tag" style="color:${_clColA}">${_novEsc(nA)} ${S.max.wA}</span><span class="nov-tag" style="color:${_clColB}">${_novEsc(nB)} ${S.max.wB}</span></li>
+      <li><span>Partidos sin perder</span><span class="nov-tag" style="color:${_clColA}">${_novEsc(nA)} ${S.max.uA}</span><span class="nov-tag" style="color:${_clColB}">${_novEsc(nB)} ${S.max.uB}</span></li>
+    </ul></div>`;
+  // 3) Récords
+  const rec = (titulo, o, extra) => `<div class="nov-sub" style="margin:10px 0 4px;">${titulo}</div>` + (o ? `<ul class="nov-lista">${_clPartidoLi(o.m, extra ? extra(o) : '')}</ul>` : '<div class="nov-vacio">—</div>');
+  const record = `<div class="nov-card"><h3>🏅 Récords</h3>
+    ${rec('Mayor goleada de ' + _novEsc(nA), S.goleadaA, o => '+' + o.v)}
+    ${rec('Mayor goleada de ' + _novEsc(nB), S.goleadaB, o => '+' + o.v)}
+    ${rec('Partido con más goles', S.masGoles, o => o.v + ' goles')}
+    ${S.empateGoles ? rec('Empate con más goles', S.empateGoles, o => o.v + ' goles') : ''}
+  </div>`;
+  // 4) Línea de tiempo
+  const tiempo = `<div class="nov-card"><h3>🕰️ Primero y último</h3>
+    <div class="nov-sub" style="margin-bottom:4px;">Primer partido registrado</div><ul class="nov-lista">${_clPartidoLi(prim, '')}</ul>
+    <div class="nov-sub" style="margin:12px 0 4px;">Último partido</div><ul class="nov-lista">${_clPartidoLi(ult, '')}</ul>
+    <div class="nov-sub" style="margin-top:12px;">Los datos de este clásico se calculan con los partidos cargados en la base${prim.iso ? ` (desde ${_novEsc(String(prim.iso).slice(0, 4))})` : ''}.</div></div>`;
+  // 5) Local y visitante
+  const fila = (n, o) => `<tr><td>${_novEsc(n)} de local</td><td>${o.pj}</td><td>${o.g}</td><td>${o.e}</td><td>${o.p}</td><td>${o.gf}-${o.gc}</td></tr>`;
+  const loc = `<div class="nov-card"><h3>🏟️ Como local</h3><div class="cl-tabla-wrap"><table class="cl-tabla">
+    <thead><tr><th></th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>Goles</th></tr></thead>
+    <tbody>${fila(nA, S.loc.A)}${fila(nB, S.loc.B)}</tbody></table></div>
+    ${S.neutrales ? `<div class="nov-sub" style="margin-top:8px;">${S.neutrales} ${_novPlural(S.neutrales, 'partido en cancha neutral no se cuenta', 'partidos en cancha neutral no se cuentan')} acá.</div>` : ''}</div>`;
+  // 6) Décadas y competencias
+  const hA = escudoImg(nA, 18) || _novEsc(nA), hB = escudoImg(nB, 18) || _novEsc(nB);
+  const tabla = (titulo, filas, colK) => `<div class="nov-card"><h3>${titulo}</h3><div class="cl-tabla-wrap"><table class="cl-tabla">
+    <thead><tr><th>${colK}</th><th>PJ</th><th title="${_novEsc(nA)}">${hA}</th><th>E</th><th title="${_novEsc(nB)}">${hB}</th><th>Goles</th></tr></thead>
+    <tbody>${filas.map(r => `<tr><td>${_novEsc(String(r.k))}</td><td>${r.pj}</td><td style="color:${_clColA}">${r.a}</td><td>${r.e}</td><td style="color:${_clColB}">${r.b}</td><td>${r.goles}</td></tr>`).join('')}</tbody></table></div></div>`;
+  const dec = S.decadas.length ? tabla('📅 Por década', S.decadas.map(d => ({ ...d, k: d.k + 's' })), 'Década') : '';
+  const comp = tabla('🏆 Por competencia', S.comps.slice(0, 12), 'Torneo');
+  // 7) Todos los partidos
+  const todos = L.slice().reverse().map((m, i) => {
+    const col = m.res === 'G' ? _clColA : m.res === 'P' ? _clColB : _clColE;
+    return `<tr class="cl-fila ${i >= 15 ? 'cl-oculto' : ''}" onclick="verPartido('${m.p.ID_Partido}')">
+      <td class="nov-sub">${m.iso ? _novEsc(formatearFechaDisplay(m.iso)) : ''}</td>
+      <td style="text-align:left;">${_novEsc(equipos[m.p.Local_ID])} <b style="color:${col}">${m.p.Goles_Local} - ${m.p.Goles_Visitante}</b> ${_novEsc(equipos[m.p.Visitante_ID])}</td>
+      <td class="nov-sub" style="text-align:left;">${_novEsc(_nombreBaseTorneo(m.torneo))}</td></tr>`;
+  }).join('');
+  const lista = `<div class="nov-card" style="margin-top:16px;"><h3>📋 Todos los partidos (${S.pj})</h3><div class="cl-tabla-wrap"><table class="cl-tabla cl-tabla-part">
+    <thead><tr><th>Fecha</th><th style="text-align:left;">Partido</th><th style="text-align:left;">Torneo</th></tr></thead><tbody>${todos}</tbody></table></div>
+    ${S.pj > 15 ? `<button class="cl-btn" id="cl-btn-mas" style="margin-top:10px;" onclick="clMostrarTodosLosPartidos()">Mostrar los ${S.pj} partidos</button>` : ''}</div>`;
+
+  cont.innerHTML = h + `<div class="nov-grid nov-grid-2">${hist}${forma}${record}${tiempo}${loc}${dec}${comp}</div>` + lista;
+}
+
+// ── Chips de clásicos en la ficha de un equipo ──
+function renderClasicosEnEquipo(id) {
+  const el = document.getElementById('detalle-clasicos'); if (!el) return;
+  const mios = (clasicosArr || []).filter(c => c.idA === id || c.idB === id);
+  if (!mios.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  mios.sort((a, b) => a.imp - b.imp);
+  el.style.display = 'flex';
+  el.innerHTML = `<span class="nov-sub" style="align-self:center;">Clásicos:</span>` + mios.map(c => {
+    const rival = c.idA === id ? c.idB : c.idA;
+    return `<button class="cl-chip-btn" onclick="abrirClasicoPorEquipos('${c.idA}','${c.idB}')">⚔️ ${c.nombre ? _novEsc(c.nombre) + ' · ' : ''}vs ${_novEsc(equipos[rival])}</button>`;
+  }).join('');
+}
+
 // ── CACHÉ (SessionStorage) ──
 async function fetchWithCache(url, bypassCache = false) {
   const key = 'cache_' + url;
@@ -3733,7 +4146,8 @@ async function cargarDatos() {
           estadiosArr = csvToArray(csvEst);
         } catch(e) { estadiosArr = []; }
         estadiosCargados = true;
-      })()
+      })(),
+      cargarClasicos()
     ]);
 
     renderizarEquipos();
@@ -3806,6 +4220,7 @@ function cambiarTab(tab) {
   if (btn) btn.classList.add('activo');
   const menu = document.getElementById('menu-' + tab);
   if (menu) menu.classList.add('activo');
+  if (tab === 'clasicos') mostrarListaClasicos();
   if (tab === 'estadios') {
     document.getElementById('estadio-vista-detalle').classList.remove('visible');
     document.getElementById('estadios-vista-grilla').style.display = 'block';
@@ -4372,6 +4787,7 @@ function verDetalleEquipo(id, moverScrollArriba = true) {
   if (moverScrollArriba) window.scrollTo(0, 0);
 
   document.getElementById('detalle-nombre').textContent = nombre;
+  renderClasicosEnEquipo(id);
   const escEl = document.getElementById('detalle-escudo');
   if (ESCUDOS[nombre]) { escEl.src = ESCUDOS[nombre]; escEl.style.display = 'block'; }
   else escEl.style.display = 'none';
@@ -7871,7 +8287,9 @@ function _novEquiposActualizacion(antesL, jugados, nuevosL) {
   const plenos = Object.keys(N).filter(id => N[id].pj >= 3 && N[id].pg === N[id].pj).sort((a, b) => N[b].pj - N[a].pj).slice(0, 5).map(id => ({ ...it(id), pj: N[id].pj }));
   const sinGanar = Object.keys(N).filter(id => N[id].pj >= 3 && N[id].pg === 0).sort((a, b) => N[b].pj - N[a].pj || N[b].pp - N[a].pp).slice(0, 5).map(id => ({ ...it(id), pj: N[id].pj, pp: N[id].pp }));
 
-  return { masGoles, masVictorias, vallas, subieronGF, bajaronGF, subieronPG, bajaronPG, entraronTop10, lidGF, cambioLiderGF, liderGFvalor: lidGF.length ? B[lidGF[0].id].gf : 0,
+  const clasicosJug = (typeof clasicoDePartido === 'function')
+    ? nuevosL.filter(esPartidoJugado).map(p => ({ c: clasicoDePartido(p), p })).filter(x => x.c) : [];
+  return { clasicosJug, masGoles, masVictorias, vallas, subieronGF, bajaronGF, subieronPG, bajaronPG, entraronTop10, lidGF, cambioLiderGF, liderGFvalor: lidGF.length ? B[lidGF[0].id].gf : 0,
            hitos, goleadas, masGolesPartido, empates00, localGana, visitGana, empates, eqJugaron, plenos, sinGolear, sinGanar };
 }
 
@@ -7937,6 +8355,7 @@ function textoNovedadesActualizacion(nov) {
     if (q.goleadas.length) L.push('• Mayor goleada: ' + q.goleadas.map(pt).join(' | '));
     if (q.masGolesPartido.length) L.push('• Partido con más goles: ' + q.masGolesPartido.map(pt).join(' | '));
     L.push(`• Resultados: ${q.localGana} ${_novPlural(q.localGana, 'victoria local', 'victorias locales')}, ${q.empates} ${_novPlural(q.empates, 'empate', 'empates')}, ${q.visitGana} ${_novPlural(q.visitGana, 'victoria visitante', 'victorias visitantes')}`);
+    if (q.clasicosJug && q.clasicosJug.length) L.push('• Clásicos jugados: ' + q.clasicosJug.map(x => `${equipos[x.p.Local_ID]} ${x.p.Goles_Local}-${x.p.Goles_Visitante} ${equipos[x.p.Visitante_ID]}`).join(' | '));
   }
   return L.join('\n');
 }
@@ -8097,8 +8516,9 @@ function renderNovedadesActualizacion() {
       ${sub('Sin convertir (3 o más PJ)')}
       ${ul(q.sinGolear, e => `<li>${eqn(e)} <span class="nov-tag">0 goles</span><span class="nov-sub">en ${e.pj} PJ</span></li>`, 'Ninguno.')}
     </div>`;
+  const clasNov = (q.clasicosJug && q.clasicosJug.length) ? `<div class="nov-card" style="margin-top:16px;"><h3>⚔️ Clásicos de la actualización</h3><ul class="nov-lista">${q.clasicosJug.map(x => `<li style="cursor:pointer" onclick="abrirClasicoPorEquipos('${x.c.idA}','${x.c.idB}')"><b>${_novEsc(x.c.nombre || 'Clásico')}</b> <span>${_novEsc(equipos[x.p.Local_ID])}</span> <span class="nov-tag">${x.p.Goles_Local} - ${x.p.Goles_Visitante}</span> <span>${_novEsc(equipos[x.p.Visitante_ID])}</span></li>`).join('')}</ul></div>` : '';
   cont.innerHTML = resumenHTML + `<div class="nov-grid">${goleadoresHTML}${hitosHTML}${debutsHTML}</div>`
-    + `<div class="nov-titulo-seccion">🛡️ Equipos</div><div class="nov-grid nov-grid-2">${eqSumaronHTML}${eqMovHTML}${eqHitosHTML}${eqDestHTML}</div>`;
+    + `<div class="nov-titulo-seccion">🛡️ Equipos</div><div class="nov-grid nov-grid-2">${eqSumaronHTML}${eqMovHTML}${eqHitosHTML}${eqDestHTML}</div>${clasNov}`;
 }
 
 function copiarNovedadesActualizacion() {
