@@ -1362,6 +1362,11 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .cl-tabla th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--texto-3);padding:6px 8px;text-align:center;border-bottom:1px solid var(--borde)}
 .cl-tabla td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--borde);color:var(--texto-1)}
 .cl-tabla td:first-child{text-align:left}
+.cl-tabla th img{display:block;margin:0 auto}
+.cl-tabla-eq{table-layout:fixed}
+.cl-tabla-eq th:first-child,.cl-tabla-eq td:first-child{width:38%;text-align:left;word-break:break-word}
+.cl-tabla-eq th:not(:first-child),.cl-tabla-eq td:not(:first-child){width:12.4%;text-align:center}
+.cl-tabla th{vertical-align:middle}
 .cl-tabla-part td:first-child{white-space:nowrap}
 .cl-fila{cursor:pointer}
 .cl-fila:hover td{background:var(--fondo-3)}
@@ -3576,7 +3581,7 @@ function renderDetalleClasico(c) {
     ${S.neutrales ? `<div class="nov-sub" style="margin-top:8px;">${S.neutrales} ${_novPlural(S.neutrales, 'partido en cancha neutral no se cuenta', 'partidos en cancha neutral no se cuentan')} acá.</div>` : ''}</div>`;
   // 6) Décadas y competencias
   const hA = escudoImg(nA, 18) || _novEsc(nA), hB = escudoImg(nB, 18) || _novEsc(nB);
-  const tabla = (titulo, filas, colK) => `<div class="nov-card"><h3>${titulo}</h3><div class="cl-tabla-wrap"><table class="cl-tabla">
+  const tabla = (titulo, filas, colK) => `<div class="nov-card"><h3>${titulo}</h3><div class="cl-tabla-wrap"><table class="cl-tabla cl-tabla-eq">
     <thead><tr><th>${colK}</th><th>PJ</th><th title="${_novEsc(nA)}">${hA}</th><th>E</th><th title="${_novEsc(nB)}">${hB}</th><th>Goles</th></tr></thead>
     <tbody>${filas.map(r => `<tr><td>${_novEsc(String(r.k))}</td><td>${r.pj}</td><td style="color:${_clColA}">${r.a}</td><td>${r.e}</td><td style="color:${_clColB}">${r.b}</td><td>${r.goles}</td></tr>`).join('')}</tbody></table></div></div>`;
   const dec = S.decadas.length ? tabla('📅 Por década', S.decadas.map(d => ({ ...d, k: d.k + 's' })), 'Década') : '';
