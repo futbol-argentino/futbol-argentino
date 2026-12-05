@@ -1367,13 +1367,28 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .cl-tabla-eq th:first-child,.cl-tabla-eq td:first-child{width:38%;text-align:left;word-break:break-word}
 .cl-tabla-eq th:not(:first-child),.cl-tabla-eq td:not(:first-child){width:12.4%;text-align:center}
 .cl-tabla th{vertical-align:middle}
-.cl-tabla-part td:first-child{white-space:nowrap}
+.cl-tabla-part{table-layout:fixed;min-width:700px}
+.cl-tabla-part td,.cl-tabla-part th{vertical-align:middle}
+.cl-tabla-part .cl-p-fecha,.cl-tabla-part td:first-child{width:100px;text-align:left;white-space:nowrap}
+.cl-tabla-part .cl-p-loc{width:24%;text-align:right;padding-right:6px}
+.cl-tabla-part .cl-p-esc{width:34px;padding:4px 2px}
+.cl-tabla-part .cl-p-esc img{display:block;margin:0 auto}
+.cl-tabla-part .cl-p-res{width:80px;text-align:center;font-family:var(--fuente-mono);white-space:nowrap}
+.cl-tabla-part .cl-p-vis{width:24%;text-align:left;padding-left:6px}
+.cl-tabla-part .cl-p-torneo{text-align:left}
+.cl-tabla-part td.cl-p-loc,.cl-tabla-part td.cl-p-vis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cl-fila{cursor:pointer}
 .cl-fila:hover td{background:var(--fondo-3)}
 .cl-oculto{display:none}
 .cl-aviso{background:rgba(245,158,11,.1);border:1px solid var(--amarillo);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:var(--texto-1)}
 .cl-aviso ul{margin:6px 0 0;padding-left:18px}
 @media(max-width:560px){.cl-hero{gap:10px}.cl-hero-titulo{font-size:24px}.cl-big{font-size:34px}}
+.nov-eqlink{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.nov-eqlink:hover b{text-decoration:underline}
+.nov-click{cursor:pointer}
+.nov-click:hover{filter:brightness(1.3)}
+.nov-det summary{cursor:pointer;color:var(--celeste);font-size:12px;margin-top:8px;user-select:none}
+.nov-rec-sub{margin:14px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--texto-2)}
 .nov-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:760px){.nov-grid-2{grid-template-columns:1fr}}
 .nov-titulo-seccion{margin:26px 0 -4px;font-family:var(--fuente-titulo);font-size:20px;letter-spacing:1px;color:var(--texto-1);padding-bottom:6px;border-bottom:1px solid var(--borde)}
@@ -3591,11 +3606,15 @@ function renderDetalleClasico(c) {
     const col = m.res === 'G' ? _clColA : m.res === 'P' ? _clColB : _clColE;
     return `<tr class="cl-fila ${i >= 15 ? 'cl-oculto' : ''}" onclick="verPartido('${m.p.ID_Partido}')">
       <td class="nov-sub">${m.iso ? _novEsc(formatearFechaDisplay(m.iso)) : ''}</td>
-      <td style="text-align:left;">${_novEsc(equipos[m.p.Local_ID])} <b style="color:${col}">${m.p.Goles_Local} - ${m.p.Goles_Visitante}</b> ${_novEsc(equipos[m.p.Visitante_ID])}</td>
-      <td class="nov-sub" style="text-align:left;">${_novEsc(_nombreBaseTorneo(m.torneo))}</td></tr>`;
+      <td class="cl-p-loc">${_novEsc(equipos[m.p.Local_ID])}</td>
+      <td class="cl-p-esc">${escudoImg(equipos[m.p.Local_ID], 22)}</td>
+      <td class="cl-p-res"><b style="color:${col}">${m.p.Goles_Local} - ${m.p.Goles_Visitante}</b></td>
+      <td class="cl-p-esc">${escudoImg(equipos[m.p.Visitante_ID], 22)}</td>
+      <td class="cl-p-vis">${_novEsc(equipos[m.p.Visitante_ID])}</td>
+      <td class="nov-sub cl-p-torneo">${_novEsc(_nombreBaseTorneo(m.torneo))}</td></tr>`;
   }).join('');
   const lista = `<div class="nov-card" style="margin-top:16px;"><h3>📋 Todos los partidos (${S.pj})</h3><div class="cl-tabla-wrap"><table class="cl-tabla cl-tabla-part">
-    <thead><tr><th>Fecha</th><th style="text-align:left;">Partido</th><th style="text-align:left;">Torneo</th></tr></thead><tbody>${todos}</tbody></table></div>
+    <thead><tr><th class="cl-p-fecha">Fecha</th><th class="cl-p-loc">Local</th><th class="cl-p-esc"></th><th class="cl-p-res">Resultado</th><th class="cl-p-esc"></th><th class="cl-p-vis">Visitante</th><th class="cl-p-torneo">Torneo</th></tr></thead><tbody>${todos}</tbody></table></div>
     ${S.pj > 15 ? `<button class="cl-btn" id="cl-btn-mas" style="margin-top:10px;" onclick="clMostrarTodosLosPartidos()">Mostrar los ${S.pj} partidos</button>` : ''}</div>`;
 
   cont.innerHTML = h + `<div class="nov-grid nov-grid-2">${hist}${forma}${record}${tiempo}${loc}${dec}${comp}</div>` + lista;
@@ -8221,7 +8240,9 @@ function calcularNovedadesActualizacion() {
   const debuts = { jugadores: debutJug.length, goleadores: debutGoleadores, equipos: debutEquipos };
 
   const eq = _novEquiposActualizacion(antesL, jugados, nuevosL);
-  return { vacio: false, resumen, goleadores, hitos, debuts, eq };
+  let rec = null;
+  try { rec = _novRecordsEquipos(antesL, jugados, nuevosL); } catch (e) { console.error('Récords de equipos:', e); }
+  return { vacio: false, resumen, goleadores, hitos, debuts, eq, rec };
 }
 
 
@@ -8315,6 +8336,254 @@ function _novEquiposActualizacion(antesL, jugados, nuevosL) {
            hitos, goleadas, masGolesPartido, empates00, localGana, visitGana, empates, eqJugaron, plenos, sinGolear, sinGanar };
 }
 
+
+// ═══════════════════════════════════════════════════════════════
+//  RÉCORDS DE EQUIPOS EN LA ACTUALIZACIÓN
+//  Usa las mismas definiciones que la ficha de cada equipo (racha invicta, victorias,
+//  empates, derrotas, sin ganar, mayor goleada y peor derrota) y suma rachas extra.
+//  Compara el estado ANTES de la actualización contra el estado AHORA.
+// ═══════════════════════════════════════════════════════════════
+const _NOV_REC_T = [
+  { k: 'invicta',   t: '🔥 Racha invicta',                 unidad: 'partidos',  p: (r) => r !== 'P',          min: 5 },
+  { k: 'victorias', t: '✅ Racha de victorias',            unidad: 'victorias', p: (r) => r === 'G',          min: 4 },
+  { k: 'empates',   t: '🤝 Racha de empates',              unidad: 'empates',   p: (r) => r === 'E',          min: 3 },
+  { k: 'derrotas',  t: '❌ Racha de derrotas',             unidad: 'derrotas',  p: (r) => r === 'P',          min: 4 },
+  { k: 'singanar',  t: '📉 Racha sin ganar',               unidad: 'partidos',  p: (r) => r !== 'G',          min: 5 },
+  { k: 'marcando',  t: '⚽ Partidos seguidos marcando',    unidad: 'partidos',  p: (r, gf) => gf > 0,         min: 6 },
+  { k: 'valla',     t: '🧤 Partidos seguidos sin recibir goles', unidad: 'partidos', p: (r, gf, gc) => gc === 0, min: 3 },
+];
+const NOV_REC_MIN_RECORD = 3;     // una racha debe tener al menos 3 para contar como récord
+const NOV_REC_MIN_HISTORIAL = 10; // equipos con menos partidos previos no entran a "nuevos récords" (evita ruido de debutantes)
+
+function _novIsoP(p) { if (p._isoNov === undefined) p._isoNov = normalizarFechaISO(p.Fecha) || ''; return p._isoNov; }
+function _novFechaP(p) { const i = _novIsoP(p); return i ? formatearFechaDisplay(i) : ''; }
+
+function _novAgruparPorEquipo(lista) {
+  const m = new Map();
+  lista.forEach(p => {
+    if (!esPartidoJugado(p) || !p.Local_ID || !p.Visitante_ID) return;
+    [p.Local_ID, p.Visitante_ID].forEach(id => { if (!m.has(id)) m.set(id, []); m.get(id).push(p); });
+  });
+  return m;
+}
+
+// Una sola pasada cronológica por equipo: rachas actuales y máximas + mayor goleada / peor derrota
+function _novRachasEquipo(id, arr) {
+  const ord = arr.slice().sort((a, b) => { const x = _novIsoP(a), y = _novIsoP(b); return x < y ? -1 : x > y ? 1 : 0; });
+  const T = _NOV_REC_T, nT = T.length;
+  const act = new Array(nT).fill(0), max = new Array(nT).fill(0), ini = new Array(nT).fill(-1), fin = new Array(nT).fill(-1);
+  let mejorG = null, peorD = null;
+  ord.forEach((p, i) => {
+    const esL = p.Local_ID === id;
+    const gf = parseInt(esL ? p.Goles_Local : p.Goles_Visitante) || 0;
+    const gc = parseInt(esL ? p.Goles_Visitante : p.Goles_Local) || 0;
+    const res = resultadoParaEquipo(p, id);
+    for (let j = 0; j < nT; j++) {
+      if (T[j].p(res, gf, gc)) { act[j]++; if (act[j] >= max[j]) { max[j] = act[j]; ini[j] = i - act[j] + 1; fin[j] = i; } }
+      else act[j] = 0;
+    }
+    if (esResultadoNormal(p.Tipo_Definicion)) {
+      const dif = gf - gc;
+      if (res === 'G' && (!mejorG || dif > mejorG.dif)) mejorG = { dif, p, gf, gc };
+      if (res === 'P' && (!peorD || dif < peorD.dif)) peorD = { dif, p, gf, gc };
+    }
+  });
+  return { ord, act, max, ini, fin, mejorG, peorD, n: ord.length };
+}
+
+function _novRecordsEquipos(antesL, jugados, nuevosL) {
+  const T = _NOV_REC_T;
+  const nuevosJug = nuevosL.filter(esPartidoJugado);
+  const idsNuevos = new Set(nuevosJug.map(p => String(p.ID_Partido)));
+  const esNuevo = p => idsNuevos.has(String(p.ID_Partido));
+  const nom = id => equipos[id] || String(id);
+  const gA = _novAgruparPorEquipo(antesL), gB = _novAgruparPorEquipo(jugados);
+  const activos = new Set(); nuevosJug.forEach(p => { activos.add(p.Local_ID); activos.add(p.Visitante_ID); });
+
+  const RB = {}, RA = {};
+  gB.forEach((arr, id) => { RB[id] = _novRachasEquipo(id, arr); });
+  Object.keys(RB).forEach(id => {
+    if (activos.has(id)) { if (gA.has(id)) RA[id] = _novRachasEquipo(id, gA.get(id)); }
+    else RA[id] = RB[id]; // sin partidos nuevos: no cambió nada
+  });
+
+  const ini = (R, j) => R.ord[R.ini[j]], fin = (R, j) => R.ord[R.fin[j]];
+  const rival = (p, id) => nom(p.Local_ID === id ? p.Visitante_ID : p.Local_ID);
+  const torneoP = p => temporadas[p.ID_Temporada] || p.Competencia || p.Fase || '';
+
+  // ── Por equipo (solo equipos que jugaron en la actualización) ──
+  const nuevosRec = T.map(() => []), igualados = T.map(() => []), enCurso = T.map(() => []), cortadas = T.map(() => []);
+  const goleadas = [], derrotas = [];
+  activos.forEach(id => {
+    const B = RB[id], A = RA[id];
+    if (!B) return;
+    const hist = A && A.n >= NOV_REC_MIN_HISTORIAL;
+    const nuevosEq = B.ord.filter(esNuevo);
+    T.forEach((t, j) => {
+      const mA = A ? A.max[j] : 0, mB = B.max[j];
+      if (hist && mB >= NOV_REC_MIN_RECORD) {
+        const base = { id, nombre: nom(id), antes: mA, ahora: mB, ini: ini(B, j), fin: fin(B, j), vigente: B.fin[j] === B.n - 1 };
+        if (mB > mA) nuevosRec[j].push(base);
+        else if (mB === mA && esNuevo(fin(B, j))) igualados[j].push(base);
+      }
+      const aAct = A ? A.act[j] : 0, bAct = B.act[j];
+      if (bAct >= t.min) {
+        enCurso[j].push({ id, nombre: nom(id), act: bAct, mas: aAct > 0 && bAct > aAct ? bAct - aAct : bAct, record: bAct === mB && B.n >= NOV_REC_MIN_HISTORIAL, max: mB });
+      }
+      if (A && aAct >= t.min && bAct < aAct) {
+        const corte = nuevosEq.find(p => {
+          const esL = p.Local_ID === id;
+          return !t.p(resultadoParaEquipo(p, id), parseInt(esL ? p.Goles_Local : p.Goles_Visitante) || 0, parseInt(esL ? p.Goles_Visitante : p.Goles_Local) || 0);
+        });
+        if (corte) cortadas[j].push({ id, nombre: nom(id), duro: aAct, corte });
+      }
+    });
+    if (hist) {
+      if (B.mejorG && (!A.mejorG || B.mejorG.dif > A.mejorG.dif)) goleadas.push({ id, nombre: nom(id), rec: B.mejorG, antes: A.mejorG ? A.mejorG.dif : null });
+      if (B.peorD && (!A.peorD || B.peorD.dif < A.peorD.dif)) derrotas.push({ id, nombre: nom(id), rec: B.peorD, antes: A.peorD ? A.peorD.dif : null });
+    }
+  });
+  const ord = (arr, f) => arr.sort((x, y) => f(y) - f(x) || x.nombre.localeCompare(y.nombre, 'es'));
+  nuevosRec.forEach(a => ord(a, x => x.ahora)); igualados.forEach(a => ord(a, x => x.ahora));
+  enCurso.forEach(a => ord(a, x => x.act)); cortadas.forEach(a => ord(a, x => x.duro));
+  goleadas.sort((x, y) => y.rec.dif - x.rec.dif || x.nombre.localeCompare(y.nombre, 'es'));
+  derrotas.sort((x, y) => x.rec.dif - y.rec.dif || x.nombre.localeCompare(y.nombre, 'es'));
+
+  // ── Récords históricos de toda la base ──
+  const globRachas = T.map((t, j) => {
+    let mA = 0, mB = 0;
+    Object.keys(RB).forEach(id => { mB = Math.max(mB, RB[id].max[j]); if (RA[id]) mA = Math.max(mA, RA[id].max[j]); });
+    if (mB < NOV_REC_MIN_RECORD) return null;
+    const nuevo = mB > mA;
+    const items = Object.keys(RB).filter(id => {
+      const B = RB[id]; if (B.max[j] !== mB) return false;
+      return nuevo ? (RA[id] ? RA[id].max[j] : 0) < mB : esNuevo(fin(B, j));
+    }).map(id => ({ id, nombre: nom(id), ini: ini(RB[id], j), fin: fin(RB[id], j), vigente: RB[id].fin[j] === RB[id].n - 1 }));
+    if (!items.length) return null;
+    return { t, nuevo, valor: mB, antes: mA, items };
+  }).filter(Boolean);
+
+  const difP = p => Math.abs((parseInt(p.Goles_Local) || 0) - (parseInt(p.Goles_Visitante) || 0));
+  const totP = p => (parseInt(p.Goles_Local) || 0) + (parseInt(p.Goles_Visitante) || 0);
+  const maxEqP = p => Math.max(parseInt(p.Goles_Local) || 0, parseInt(p.Goles_Visitante) || 0);
+  const globPartido = (titulo, fn, soloNormal) => {
+    const baseL = antesL.filter(p => esPartidoJugado(p) && (!soloNormal || esResultadoNormal(p.Tipo_Definicion)));
+    const nuevL = nuevosJug.filter(p => !soloNormal || esResultadoNormal(p.Tipo_Definicion));
+    let mA = 0; baseL.forEach(p => { const v = fn(p); if (v > mA) mA = v; });
+    let mN = 0; nuevL.forEach(p => { const v = fn(p); if (v > mN) mN = v; });
+    if (mN === 0 || mN < mA) return null;
+    return { titulo, valor: mN, antes: mA, nuevo: mN > mA, partidos: nuevL.filter(p => fn(p) === mN).slice(0, 5) };
+  };
+  const globales = [
+    globPartido('Mayor goleada de la historia', difP, true),
+    globPartido('Partido con más goles de la historia', totP, false),
+    globPartido('Más goles de un equipo en un partido', maxEqP, false),
+  ].filter(Boolean);
+
+  const totales = {
+    nuevos: nuevosRec.reduce((s, a) => s + a.length, 0) + goleadas.length + derrotas.length,
+    igualados: igualados.reduce((s, a) => s + a.length, 0),
+    cortadas: cortadas.reduce((s, a) => s + a.length, 0),
+    enCurso: enCurso.reduce((s, a) => s + a.length, 0),
+    globales: globRachas.length + globales.length,
+  };
+  return { nuevosRec, igualados, enCurso, cortadas, goleadas, derrotas, globRachas, globales, totales, equiposActivos: activos.size };
+}
+
+// ── Render de la sección "Récords de equipos" ──
+function _novChipEq(id, nombre) {
+  return `<span class="nov-eqlink" onclick="irAEquipoClasico('${id}')" title="Ver ficha de ${_novEsc(nombre)}">${escudoImg(nombre, 18)}<b>${_novEsc(nombre)}</b></span>`;
+}
+function _novListaExp(arr, f, limite = 8) {
+  if (!arr.length) return '';
+  const resto = arr.slice(limite);
+  return `<ul class="nov-lista">${arr.slice(0, limite).map(f).join('')}</ul>` +
+    (resto.length ? `<details class="nov-det"><summary>Ver ${resto.length} más</summary><ul class="nov-lista" style="margin-top:7px;">${resto.map(f).join('')}</ul></details>` : '');
+}
+function _novGrupos(porTipo, f, vacioTxt) {
+  let html = '';
+  porTipo.forEach((arr, j) => {
+    if (!arr.length) return;
+    html += `<div class="nov-sub nov-rec-sub">${_NOV_REC_T[j].t} <span class="nov-tag">${arr.length}</span></div>` + _novListaExp(arr, f);
+  });
+  return html || `<div class="nov-vacio">${vacioTxt}</div>`;
+}
+function _novPartidoTxt(p) {
+  const f = _novFechaP(p), t = temporadas[p.ID_Temporada] || p.Competencia || p.Fase || '';
+  return `<span>${_novEsc(equipos[p.Local_ID] || p.Local_ID)}</span> <span class="nov-tag nov-click" onclick="verPartido('${p.ID_Partido}')" title="Ver partido">${p.Goles_Local} - ${p.Goles_Visitante}</span> <span>${_novEsc(equipos[p.Visitante_ID] || p.Visitante_ID)}</span>` +
+    (f ? `<span class="nov-sub">${_novEsc(f)}</span>` : '') + (t ? `<span class="nov-sub">${_novEsc(_nombreBaseTorneo(t))}</span>` : '');
+}
+function _novRangoFechas(a, b) {
+  const fa = a ? _novFechaP(a) : '', fb = b ? _novFechaP(b) : '';
+  return fa ? (fb && fb !== fa ? `${fa} → ${fb}` : fa) : '';
+}
+
+function _novRecordsHTML(rec) {
+  const T = _NOV_REC_T;
+  const rachaItem = (x) => {
+    const r = _novRangoFechas(x.ini, x.fin);
+    return `<li>${_novChipEq(x.id, x.nombre)} <span class="nov-tag" style="color:var(--oro);">${x.ahora}</span><span class="nov-sub">antes ${x.antes}${r ? ' · ' + _novEsc(r) : ''}${x.vigente ? ' · sigue vigente' : ''}</span></li>`;
+  };
+  const igualItem = (x) => {
+    const r = _novRangoFechas(x.ini, x.fin);
+    return `<li>${_novChipEq(x.id, x.nombre)} <span class="nov-tag" style="color:var(--hito);">= ${x.ahora}</span><span class="nov-sub">${r ? _novEsc(r) : ''}${x.vigente ? ' · sigue vigente' : ''}</span></li>`;
+  };
+  const rivalDe = (p, id) => equipos[p.Local_ID === id ? p.Visitante_ID : p.Local_ID] || '';
+  const golItem = (x, positivo) => {
+    const p = x.rec.p, f = _novFechaP(p), t = temporadas[p.ID_Temporada] || p.Fase || '';
+    return `<li>${_novChipEq(x.id, x.nombre)} <span class="nov-tag nov-click" style="color:var(--${positivo ? 'verde' : 'rojo'});" onclick="verPartido('${p.ID_Partido}')" title="Ver partido">${x.rec.gf} - ${x.rec.gc}</span><span class="nov-sub">vs ${_novEsc(rivalDe(p, x.id))}${f ? ' · ' + _novEsc(f) : ''}${t ? ' · ' + _novEsc(_nombreBaseTorneo(t)) : ''}${x.antes !== null ? ' · antes ' + (x.antes > 0 ? '+' : '') + x.antes : ''}</span></li>`;
+  };
+
+  // 1) Nuevos récords de equipos
+  const nuevosTxt = _novGrupos(rec.nuevosRec, rachaItem, 'Ningún equipo batió un récord de racha.');
+  const goleadasTxt = rec.goleadas.length ? `<div class="nov-sub nov-rec-sub">🎯 Nueva mayor goleada del equipo <span class="nov-tag">${rec.goleadas.length}</span></div>` + _novListaExp(rec.goleadas, x => golItem(x, true)) : '';
+  const derrotasTxt = rec.derrotas.length ? `<div class="nov-sub nov-rec-sub">😖 Nueva peor derrota del equipo <span class="nov-tag">${rec.derrotas.length}</span></div>` + _novListaExp(rec.derrotas, x => golItem(x, false)) : '';
+  const cNuevos = `<div class="nov-card"><h3>🏅 Nuevos récords de equipos</h3>${nuevosTxt}${goleadasTxt}${derrotasTxt}</div>`;
+
+  // 2) Récords de toda la historia
+  let gHtml = '';
+  rec.globRachas.forEach(g => {
+    gHtml += `<div class="nov-sub nov-rec-sub">${g.t.t} <span class="nov-tag" style="color:var(--${g.nuevo ? 'oro' : 'hito'});">${g.nuevo ? 'NUEVO RÉCORD' : 'IGUALÓ EL RÉCORD'} · ${g.valor}</span></div>` +
+      _novListaExp(g.items, x => { const r = _novRangoFechas(x.ini, x.fin); return `<li>${_novChipEq(x.id, x.nombre)}<span class="nov-sub">${g.nuevo ? 'récord anterior ' + g.antes + ' · ' : ''}${r ? _novEsc(r) : ''}${x.vigente ? ' · sigue vigente' : ''}</span></li>`; });
+  });
+  rec.globales.forEach(g => {
+    gHtml += `<div class="nov-sub nov-rec-sub">${g.titulo} <span class="nov-tag" style="color:var(--${g.nuevo ? 'oro' : 'hito'});">${g.nuevo ? 'NUEVO RÉCORD' : 'IGUALÓ EL RÉCORD'} · ${g.valor}</span></div>` +
+      `<ul class="nov-lista">${g.partidos.map(p => `<li>${_novPartidoTxt(p)}</li>`).join('')}</ul>` + (g.nuevo ? `<div class="nov-sub">Récord anterior: ${g.antes}</div>` : '');
+  });
+  const cGlob = `<div class="nov-card"><h3>🌎 Récords de la historia</h3>${gHtml || '<div class="nov-vacio">Ningún récord histórico de la base fue superado ni igualado.</div>'}</div>`;
+
+  // 3) Récords igualados
+  const cIgual = `<div class="nov-card"><h3>🤝 Récords igualados</h3>${_novGrupos(rec.igualados, igualItem, 'Ningún equipo igualó su récord de racha.')}</div>`;
+
+  // 4) Rachas cortadas
+  const cortItem = (x) => `<li>${_novChipEq(x.id, x.nombre)} <span class="nov-tag" style="color:var(--rojo);">${x.duro}</span><span class="nov-sub">la cortó: ${_novPartidoTxt(x.corte)}</span></li>`;
+  const cCort = `<div class="nov-card"><h3>✂️ Rachas que se cortaron</h3>
+    <div class="nov-sub">Rachas que traían los equipos antes de la actualización y terminaron.</div>${_novGrupos(rec.cortadas, cortItem, 'No se cortó ninguna racha importante.')}</div>`;
+
+  // 5) Rachas en curso
+  const cursoItem = (x) => `<li>${_novChipEq(x.id, x.nombre)} <span class="nov-tag" style="color:var(--celeste-claro);">${x.act}</span>${x.record ? '<span class="nov-tag" style="color:var(--oro);">récord propio</span>' : `<span class="nov-sub">récord: ${x.max}</span>`}<span class="nov-sub">${x.mas < x.act ? '+' + x.mas + ' en esta actualización' : 'iniciada en esta actualización'}</span></li>`;
+  const cCurso = `<div class="nov-card" style="grid-column:1/-1;"><h3>🔥 Rachas en curso</h3>
+    <div class="nov-sub">Equipos que jugaron en esta actualización y siguen con la racha activa.</div>${_novGrupos(rec.enCurso, cursoItem, 'Ningún equipo tiene una racha importante en curso.')}</div>`;
+
+  const t = rec.totales;
+  const resumen = `<div class="nov-sub" style="margin:8px 0 0;">${t.nuevos} ${_novPlural(t.nuevos, 'récord nuevo', 'récords nuevos')} · ${t.igualados} ${_novPlural(t.igualados, 'igualado', 'igualados')} · ${t.cortadas} ${_novPlural(t.cortadas, 'racha cortada', 'rachas cortadas')} · ${t.enCurso} ${_novPlural(t.enCurso, 'racha en curso', 'rachas en curso')} · ${t.globales} ${_novPlural(t.globales, 'récord histórico', 'récords históricos')}.
+    Los récords nuevos e igualados cuentan equipos con al menos ${NOV_REC_MIN_HISTORIAL} partidos previos y rachas de ${NOV_REC_MIN_RECORD} o más.</div>`;
+  return `<div class="nov-titulo-seccion">🏅 Récords de equipos</div>${resumen}<div class="nov-grid nov-grid-2">${cNuevos}${cGlob}${cIgual}${cCort}${cCurso}</div>`;
+}
+
+function _novRecordsTexto(rec, L) {
+  const lim5 = (arr, f) => arr.slice(0, 5).map(f).join(', ') + (arr.length > 5 ? ` y ${arr.length - 5} más` : '');
+  L.push(''); L.push('🏅 RÉCORDS DE EQUIPOS');
+  rec.globRachas.forEach(g => L.push(`• ${g.nuevo ? 'NUEVO récord histórico' : 'Igualó el récord histórico'} — ${g.t.t.replace(/^\S+\s/, '')}: ${g.items.map(x => x.nombre).join(', ')} (${g.valor})`));
+  rec.globales.forEach(g => L.push(`• ${g.nuevo ? 'NUEVO récord histórico' : 'Igualó el récord histórico'} — ${g.titulo}: ${g.partidos.map(p => `${equipos[p.Local_ID]} ${p.Goles_Local}-${p.Goles_Visitante} ${equipos[p.Visitante_ID]}`).join(' | ')}`));
+  rec.nuevosRec.forEach((a, j) => { if (a.length) L.push(`• Nuevo récord de ${_NOV_REC_T[j].t.replace(/^\S+\s/, '').toLowerCase()}: ` + lim5(a, x => `${x.nombre} (${x.ahora}, antes ${x.antes})`)); });
+  if (rec.goleadas.length) L.push('• Nueva mayor goleada del equipo: ' + lim5(rec.goleadas, x => `${x.nombre} (${x.rec.gf}-${x.rec.gc} a ${equipos[x.rec.p.Local_ID === x.id ? x.rec.p.Visitante_ID : x.rec.p.Local_ID]})`));
+  if (rec.derrotas.length) L.push('• Nueva peor derrota del equipo: ' + lim5(rec.derrotas, x => `${x.nombre} (${x.rec.gf}-${x.rec.gc} con ${equipos[x.rec.p.Local_ID === x.id ? x.rec.p.Visitante_ID : x.rec.p.Local_ID]})`));
+  rec.igualados.forEach((a, j) => { if (a.length) L.push(`• Igualó su récord de ${_NOV_REC_T[j].t.replace(/^\S+\s/, '').toLowerCase()}: ` + lim5(a, x => `${x.nombre} (${x.ahora})`)); });
+  rec.cortadas.forEach((a, j) => { if (a.length) L.push(`• Se cortó la ${_NOV_REC_T[j].t.replace(/^\S+\s/, '').toLowerCase()} de: ` + lim5(a, x => `${x.nombre} (${x.duro})`)); });
+  rec.enCurso.forEach((a, j) => { if (a.length) L.push(`• ${_NOV_REC_T[j].t.replace(/^\S+\s/, '')} en curso: ` + lim5(a, x => `${x.nombre} (${x.act})`)); });
+}
+
 function _novFechaRango(r) {
   if (!r.desde) return '';
   return r.desde === r.hasta ? formatearFechaDisplay(r.desde) : `${formatearFechaDisplay(r.desde)} al ${formatearFechaDisplay(r.hasta)}`;
@@ -8379,6 +8648,7 @@ function textoNovedadesActualizacion(nov) {
     L.push(`• Resultados: ${q.localGana} ${_novPlural(q.localGana, 'victoria local', 'victorias locales')}, ${q.empates} ${_novPlural(q.empates, 'empate', 'empates')}, ${q.visitGana} ${_novPlural(q.visitGana, 'victoria visitante', 'victorias visitantes')}`);
     if (q.clasicosJug && q.clasicosJug.length) L.push('• Clásicos jugados: ' + q.clasicosJug.map(x => `${equipos[x.p.Local_ID]} ${x.p.Goles_Local}-${x.p.Goles_Visitante} ${equipos[x.p.Visitante_ID]}`).join(' | '));
   }
+  if (nov.rec) _novRecordsTexto(nov.rec, L);
   return L.join('\n');
 }
 
@@ -8538,9 +8808,10 @@ function renderNovedadesActualizacion() {
       ${sub('Sin convertir (3 o más PJ)')}
       ${ul(q.sinGolear, e => `<li>${eqn(e)} <span class="nov-tag">0 goles</span><span class="nov-sub">en ${e.pj} PJ</span></li>`, 'Ninguno.')}
     </div>`;
+  const recNov = nov.rec ? _novRecordsHTML(nov.rec) : '';
   const clasNov = (q.clasicosJug && q.clasicosJug.length) ? `<div class="nov-card" style="margin-top:16px;"><h3>⚔️ Clásicos de la actualización</h3><ul class="nov-lista">${q.clasicosJug.map(x => `<li style="cursor:pointer" onclick="abrirClasicoPorEquipos('${x.c.idA}','${x.c.idB}')"><b>${_novEsc(x.c.nombre || 'Clásico')}</b> <span>${_novEsc(equipos[x.p.Local_ID])}</span> <span class="nov-tag">${x.p.Goles_Local} - ${x.p.Goles_Visitante}</span> <span>${_novEsc(equipos[x.p.Visitante_ID])}</span></li>`).join('')}</ul></div>` : '';
   cont.innerHTML = resumenHTML + `<div class="nov-grid">${goleadoresHTML}${hitosHTML}${debutsHTML}</div>`
-    + `<div class="nov-titulo-seccion">🛡️ Equipos</div><div class="nov-grid nov-grid-2">${eqSumaronHTML}${eqMovHTML}${eqHitosHTML}${eqDestHTML}</div>${clasNov}`;
+    + `<div class="nov-titulo-seccion">🛡️ Equipos</div><div class="nov-grid nov-grid-2">${eqSumaronHTML}${eqMovHTML}${eqHitosHTML}${eqDestHTML}</div>${clasNov}${recNov}`;
 }
 
 function copiarNovedadesActualizacion() {
