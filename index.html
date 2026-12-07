@@ -3156,6 +3156,7 @@ header::after{animation:none;height:4px;background:var(--azul)}
       <img id="modal-escudo-visita" src="" alt="" style="width:56px;height:56px;object-fit:contain;cursor:pointer;" onerror="this.style.display='none'">
     </div>
     <div class="modal-fecha-txt" id="modal-fecha"></div>
+    <div style="text-align:center;margin:8px 0 2px;"><button class="cl-btn" onclick="igAbrirPartido()">📸 Crear imagen</button></div>
 
     <div class="modal-grid">
       <div class="modal-dato"><div class="modal-dato-label">Torneo</div><div class="modal-dato-valor" id="modal-torneo"></div></div>
@@ -5793,6 +5794,7 @@ function renderLista(items) {
 function verPartido(id) {
   const p = partidos.find(x => x.ID_Partido == id);
   if (!p) return;
+  window._igPartidoId = id;
   const local = equipos[p.Local_ID]||p.Local_ID;
   const visita = equipos[p.Visitante_ID]||p.Visitante_ID;
   const torneo = temporadas[p.ID_Temporada]||p.Fase||'';
@@ -8650,16 +8652,20 @@ function _igBarra(ctx, x, y, w, h, a, e, b, t) {
   let cx = x; [[a, IG_C.verde], [e, '#6b6b8c'], [b, IG_C.oro]].forEach(([n, col]) => { const ww = t ? w * n / t : 0; ctx.fillStyle = col; ctx.fillRect(cx, y, ww, h); cx += ww; });
 }
 
-async function _igDibujarCruce(ctx, W, off, iA, iB) {
+async function _igDibujarCruce(ctx, W, off, iA, iB, op) {
   const nA = equipos[iA], nB = equipos[iB], S = clStats({ idA: iA, idB: iB });
   const ult = S.L.slice(-3).reverse();
   const nombres = new Set([nA, nB]); ult.forEach(m => { nombres.add(equipos[m.p.Local_ID]); nombres.add(equipos[m.p.Visitante_ID]); });
   const imgs = {}; await Promise.all([...nombres].map(async n => { imgs[n] = await _igCargarEscudo(n); }));
   const y0 = off;
-  _igTxt(ctx, 'HISTORIAL', W / 2, y0 + 100, { px: 34, c: IG_C.oro, w: 900 });
-  _igEscudo(ctx, imgs[nA], nA, 260, y0 + 270, 230); _igEscudo(ctx, imgs[nB], nB, W - 260, y0 + 270, 230);
-  _igTxt(ctx, 'VS', W / 2, y0 + 270, { px: 64, c: IG_C.gris, w: 900 });
-  _igTxt(ctx, nA, 260, y0 + 430, { px: 44, maxW: 440, w: 900 }); _igTxt(ctx, nB, W - 260, y0 + 430, { px: 44, maxW: 440, w: 900 });
+  if (op) { _igTxt(ctx, op.torneo, W / 2, y0 + 70, { px: 44, c: IG_C.oro, w: 900, maxW: 960 }); _igTxt(ctx, op.sub, W / 2, y0 + 120, { px: 28, c: IG_C.gris, w: 400, maxW: 960 }); }
+  else _igTxt(ctx, 'HISTORIAL', W / 2, y0 + 100, { px: 34, c: IG_C.oro, w: 900 });
+  const ey = op ? 255 : 270, es = op ? 200 : 230, ny = op ? 392 : 430;
+  _igEscudo(ctx, imgs[nA], nA, 260, y0 + ey, es); _igEscudo(ctx, imgs[nB], nB, W - 260, y0 + ey, es);
+  _igTxt(ctx, 'VS', W / 2, y0 + (op && op.hora ? ey - 25 : ey), { px: 64, c: IG_C.gris, w: 900 });
+  if (op && op.hora) _igTxt(ctx, op.hora, W / 2, y0 + ey + 50, { px: op.susp ? 28 : 40, c: op.susp ? IG_C.rojo : IG_C.txt, w: 900, maxW: 300 });
+  if (op) _igTxt(ctx, 'HISTORIAL ENTRE AMBOS', W / 2, y0 + 468, { px: 22, c: IG_C.oro, w: 900 });
+  _igTxt(ctx, nA, 260, y0 + ny, { px: op ? 40 : 44, maxW: 440, w: 900 }); _igTxt(ctx, nB, W - 260, y0 + ny, { px: op ? 40 : 44, maxW: 440, w: 900 });
   if (!S.pj) { _igTxt(ctx, 'Sin partidos registrados', W / 2, y0 + 700, { px: 40, c: IG_C.gris }); return; }
   [[S.gA, IG_C.verde, 'Victorias ' + nA, 200], [S.e, '#a3a3c2', 'Empates', W / 2], [S.gB, IG_C.oro, 'Victorias ' + nB, W - 200]].forEach(([n, col, lbl, x]) => {
     _igTxt(ctx, n, x, y0 + 560, { px: 130, c: col, w: 900 }); _igTxt(ctx, lbl, x, y0 + 645, { px: 26, maxW: 300, c: IG_C.gris });
@@ -8713,13 +8719,20 @@ async function igRender() {
   const ctx = cv.getContext('2d');
   try { await Promise.all([document.fonts.load('900 40px Lato'), document.fonts.load('400 20px Lato')]); } catch (e) {}
   _igFondo(ctx, W, H, off, await _igCargarSrc(IG_LOGO));
-  if (st.tipo === 'tabla' && st.lista) await _igDibujarTabla(ctx, W, off, st); else await _igDibujarCruce(ctx, W, off, st.idA, st.idB);
+  if (st.tipo === 'partido') {
+    const p = partidos.find(x => x.ID_Partido == st.idPartido);
+    if (p && esPartidoJugado(p)) await _igDibujarPartido(ctx, W, off, p);
+    else if (p) { const susp = esPartidoSuspendido(p), info = _igInfoPartido(p); await _igDibujarCruce(ctx, W, off, p.Local_ID, p.Visitante_ID, { ...info, susp, hora: susp ? 'SUSPENDIDO' : info.hora }); }
+  } else if (st.tipo === 'tabla' && st.lista) await _igDibujarTabla(ctx, W, off, st); else await _igDibujarCruce(ctx, W, off, st.idA, st.idB);
   document.querySelectorAll('#ig-modal [data-ig]').forEach(b => b.classList.toggle('activo', b.dataset.ig === st.tipo || b.dataset.ig === st.formato));
 }
 function _igMostrar(st) {
   _igEstado = st;
   document.getElementById('ig-modal').style.display = 'flex';
-  document.getElementById('ig-btn-tabla').style.display = st.lista ? '' : 'none';
+  const esP = st.tipo === 'partido';
+  document.getElementById('ig-btn-tabla').style.display = (st.lista && !esP) ? '' : 'none';
+  document.getElementById('ig-btn-cruce').style.display = esP ? 'none' : '';
+  traerModalAlFrente('ig-modal');
   const sh = document.getElementById('ig-btn-compartir'); if (sh) sh.style.display = (navigator.canShare && navigator.share) ? '' : 'none';
   igRender();
 }
@@ -8732,6 +8745,54 @@ function _igNombreArchivo() { const st = _igEstado, s = x => String(x).normalize
 async function igDescargar() { const b = await _igBlob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = _igNombreArchivo(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 async function igCopiar() { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await _igBlob() })]); alert('Imagen copiada. Pegala donde quieras.'); } catch (e) { alert('Tu navegador no permite copiar imágenes. Usá "Descargar".'); } }
 async function igCompartir() { try { const f = new File([await _igBlob()], _igNombreArchivo(), { type: 'image/png' }); await navigator.share({ files: [f] }); } catch (e) {} }
+
+// ── Plantilla "partido" ──
+function _igInfoPartido(p) {
+  const torneo = temporadas[p.ID_Temporada] || p.Fase || '';
+  let fase = (p.Fase === 'Fase Regular' && p.Numero_Fecha) ? `Fecha ${p.Numero_Fecha}` : (p.Fase || '');
+  if (fase === torneo) fase = '';
+  const iso = normalizarFechaISO(p.Fecha) || '', f = iso ? formatearFechaDisplay(iso) : '';
+  return { torneo, sub: [fase, f, (p.Estadio || '').trim()].filter(Boolean).join('  ·  '), hora: String(p.Hora || p.hora || '').trim() };
+}
+function _igGolTxt(item) {
+  const limpio = String(item).replace(/#\d+/g, '').replace(/\[[^\]]*\]/g, '');
+  const mins = (limpio.match(/\d+\s*(?:\+\s*\d+)?\s*['’′`´]/g) || []).map(m => m.replace(/\s+/g, ''));
+  const tag = /\(P\)/i.test(item) ? ' (p)' : /\(EC\)/i.test(item) ? ' (e.c.)' : '';
+  return limpiarNombre(item) + (mins.length ? '  ' + mins.join(' ') : '') + tag;
+}
+function _igGoleadores(p) {
+  const partes = String(p.Goleadores || p.goleadores || '').split('/');
+  return [0, 1].map(i => { const it = splitDato(partes[i] || ''); return (it.length === 1 && it[0] === 'Ninguno') ? [] : it.map(_igGolTxt); });
+}
+async function _igDibujarPartido(ctx, W, off, p) {
+  const nl = equipos[p.Local_ID], nv = equipos[p.Visitante_ID], y0 = off, info = _igInfoPartido(p);
+  const [iL, iV] = await Promise.all([_igCargarEscudo(nl), _igCargarEscudo(nv)]);
+  _igTxt(ctx, info.torneo, W / 2, y0 + 70, { px: 44, c: IG_C.oro, w: 900, maxW: 960 });
+  _igTxt(ctx, info.sub, W / 2, y0 + 120, { px: 28, c: IG_C.gris, w: 400, maxW: 960 });
+  _igEscudo(ctx, iL, nl, 220, y0 + 320, 250); _igEscudo(ctx, iV, nv, W - 220, y0 + 320, 250);
+  _igTxt(ctx, `${p.Goles_Local} - ${p.Goles_Visitante}`, W / 2, y0 + 320, { px: 150, w: 900, maxW: 400 });
+  if (esDefinicionPorPenales(p.Tipo_Definicion) && p.Penales) {
+    const sc = calcularScorePenales(p.Penales);
+    if (sc) _igTxt(ctx, `(${sc.local}) - (${sc.visita})  por penales`, W / 2, y0 + 425, { px: 32, c: '#FCD34D', w: 700, maxW: 420 });
+  }
+  _igTxt(ctx, nl, 220, y0 + 510, { px: 44, w: 900, maxW: 440 }); _igTxt(ctx, nv, W - 220, y0 + 510, { px: 44, w: 900, maxW: 440 });
+  _igTxt(ctx, 'GOLES', W / 2, y0 + 620, { px: 32, c: IG_C.oro, w: 900 });
+  const [gl, gv] = _igGoleadores(p), N = 6;
+  if (!gl.length && !gv.length) {
+    const sinGoles = (parseInt(p.Goles_Local) || 0) + (parseInt(p.Goles_Visitante) || 0) === 0;
+    _igTxt(ctx, sinGoles ? 'Partido sin goles' : 'Goleadores sin datos cargados', W / 2, y0 + 720, { px: 36, c: IG_C.gris, w: 400 });
+    return;
+  }
+  ctx.fillStyle = '#2a2a5a'; ctx.fillRect(W / 2 - 1, y0 + 665, 2, Math.min(Math.max(gl.length, gv.length), N) * 72 + 24);
+  [[gl, 280], [gv, W - 280]].forEach(([arr, x]) => {
+    arr.slice(0, N).forEach((t, i) => _igTxt(ctx, t, x, y0 + 705 + i * 72, { px: 36, maxW: 480 }));
+    if (arr.length > N) _igTxt(ctx, `+ ${arr.length - N} más`, x, y0 + 705 + N * 72, { px: 28, c: IG_C.gris, w: 400 });
+  });
+}
+function igAbrirPartido(id) {
+  id = id || window._igPartidoId; const p = partidos.find(x => x.ID_Partido == id); if (!p) return;
+  _igMostrar({ idA: p.Local_ID, idB: p.Visitante_ID, idPartido: p.ID_Partido, lista: null, tipo: 'partido', formato: 'post' });
+}
 
 function _novFechaRango(r) {
   if (!r.desde) return '';
@@ -17115,7 +17176,7 @@ _bdfaEtiquetarTablas(document);
 <div id="ig-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(5,5,20,.92);align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:14px;" onclick="if(event.target===this)igCerrar()">
   <div class="ig-barra">
     <button class="cl-btn" id="ig-btn-tabla" data-ig="tabla" onclick="igCambiar('tipo','tabla')">📊 Fragmento de tabla</button>
-    <button class="cl-btn" data-ig="cruce" onclick="igCambiar('tipo','cruce')">⚔️ Historial del cruce</button>
+    <button class="cl-btn" id="ig-btn-cruce" data-ig="cruce" onclick="igCambiar('tipo','cruce')">⚔️ Historial del cruce</button>
     <span class="ig-sep"></span>
     <button class="cl-btn" data-ig="post" onclick="igCambiar('formato','post')">Post 4:5</button>
     <button class="cl-btn" data-ig="historia" onclick="igCambiar('formato','historia')">Historia 9:16</button>
