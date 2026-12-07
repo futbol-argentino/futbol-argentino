@@ -1324,6 +1324,8 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .nov-lista li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .nov-sub{font-size:12px;color:var(--texto-3)}
 .nov-tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--fondo-3);color:var(--texto-2);white-space:nowrap}
+.stat-pill.actualizado,.record-card.actualizado{position:relative;border-color:var(--oro)!important;box-shadow:0 0 0 1px var(--oro),0 0 14px rgba(251,191,36,.22)}
+.act-estrella{position:absolute;top:5px;right:8px;font-size:12px;line-height:1;color:var(--oro);text-shadow:0 0 6px rgba(251,191,36,.6);pointer-events:auto;z-index:2}
 .ig-barra{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
 .ig-sep{width:1px;height:24px;background:var(--borde-hover)}
 .cl-btn.activo{background:var(--oro);color:#0a0a23;border-color:var(--oro)}
@@ -4850,15 +4852,23 @@ function verDetalleEquipo(id, moverScrollArriba = true) {
   const gf = pe.reduce((a,p)=>a+(p.Local_ID===id?parseInt(p.Goles_Local)||0:parseInt(p.Goles_Visitante)||0),0);
   const gc = pe.reduce((a,p)=>a+(p.Local_ID===id?parseInt(p.Goles_Visitante)||0:parseInt(p.Goles_Local)||0),0);
 
-  document.getElementById('detalle-stats').innerHTML = `
-    <div class="stat-pill"><span class="stat-pill-num num-celeste">${pj}</span><span class="stat-pill-label">PJ</span></div>
-    <div class="stat-pill"><span class="stat-pill-num num-verde">${pg}</span><span class="stat-pill-label">PG</span></div>
-    <div class="stat-pill"><span class="stat-pill-num num-amarillo">${pj-pg-pp}</span><span class="stat-pill-label">PE</span></div>
-    <div class="stat-pill"><span class="stat-pill-num num-rojo">${pp}</span><span class="stat-pill-label">PP</span></div>
-    <div class="stat-pill"><span class="stat-pill-num num-celeste">${gf}</span><span class="stat-pill-label">GF</span></div>
-    <div class="stat-pill"><span class="stat-pill-num num-celeste">${gc}</span><span class="stat-pill-label">GC</span></div>
-    <div class="stat-pill"><span class="stat-pill-num num-celeste">${gf-gc}</span><span class="stat-pill-label">DG</span></div>
-  `;
+  // Valores ANTES de la última actualización de partidos, para marcar con dorado y ★ lo que cambió
+  const statsDe = (lista) => {
+    const pj_ = lista.length;
+    const pg_ = lista.filter(p=>esDefinicionDecisiva(p.Tipo_Definicion)&&p.ID_Ganador===id).length;
+    const pp_ = lista.filter(p=>esDefinicionDecisiva(p.Tipo_Definicion)&&p.ID_Ganador!==id&&p.ID_Ganador!=='').length;
+    const gf_ = lista.reduce((a,p)=>a+(p.Local_ID===id?parseInt(p.Goles_Local)||0:parseInt(p.Goles_Visitante)||0),0);
+    const gc_ = lista.reduce((a,p)=>a+(p.Local_ID===id?parseInt(p.Goles_Visitante)||0:parseInt(p.Goles_Local)||0),0);
+    return { pj: pj_, pg: pg_, pe: pj_-pg_-pp_, pp: pp_, gf: gf_, gc: gc_, dg: gf_-gc_ };
+  };
+  const ahora = statsDe(pe), antes = statsDe(pe.filter(esAnteriorAlCorteFlechas));
+  const pill = (k, num, label, clase) => {
+    const act = ahora[k] !== antes[k];
+    return `<div class="stat-pill${act ? ' actualizado' : ''}"${act ? ' title="Se actualizó en la última carga de partidos"' : ''}>${act ? '<span class="act-estrella">★</span>' : ''}<span class="stat-pill-num ${clase}">${num}</span><span class="stat-pill-label">${label}</span></div>`;
+  };
+  document.getElementById('detalle-stats').innerHTML =
+    pill('pj', pj, 'PJ', 'num-celeste') + pill('pg', pg, 'PG', 'num-verde') + pill('pe', pj-pg-pp, 'PE', 'num-amarillo') +
+    pill('pp', pp, 'PP', 'num-rojo') + pill('gf', gf, 'GF', 'num-celeste') + pill('gc', gc, 'GC', 'num-celeste') + pill('dg', gf-gc, 'DG', 'num-celeste');
 
   // Récords del equipo
   renderRecordsEquipo(id, calcularRecordsEquipo(id, pe));
@@ -5064,6 +5074,10 @@ function renderRecordsEquipo(id, r) {
     `;
   };
 
+  // Un récord se considera actualizado si el partido que lo cierra (o el de la goleada / derrota) es de la última carga
+  const nuevo = m => !!(m && m.ID_Partido !== undefined && !esAnteriorAlCorteFlechas(m));
+  const rc = (m, extra) => `class="record-card${extra ? ' ' + extra : ''}${nuevo(m) ? ' actualizado' : ''}"`;
+  const star = m => nuevo(m) ? '<span class="act-estrella" title="Se actualizó en la última carga de partidos">★</span>' : '';
   const clickInvicta = r.rachaInvictaMax ? `onclick="abrirModalRacha('invicta')"` : '';
   const clickVict = r.rachaVictMax ? `onclick="abrirModalRacha('victorias')"` : '';
   const clickEmpates = r.rachaEmpatesMax ? `onclick="abrirModalRacha('empates')"` : '';
@@ -5077,31 +5091,31 @@ function renderRecordsEquipo(id, r) {
     <div class="records-wrap" style="position:relative;">
       <button class="records-arrow records-arrow-left" onclick="scrollRecords(-1)" aria-label="Ver récords anteriores">‹</button>
       <div class="records-carousel" id="records-carousel">
-        <div class="record-card" ${clickInvicta}>
+        <div ${rc(r.rachaInvictaFin)} ${clickInvicta}>${star(r.rachaInvictaFin)}
           <div class="record-card-label">🔥 Racha invicta más larga</div>
           ${fmtRacha(r.rachaInvictaMax, r.rachaInvictaIni, r.rachaInvictaFin, !!r.rachaInvictaMax)}
         </div>
-        <div class="record-card" ${clickVict}>
+        <div ${rc(r.rachaVictFin)} ${clickVict}>${star(r.rachaVictFin)}
           <div class="record-card-label">✅ Racha de victorias</div>
           ${fmtRacha(r.rachaVictMax, r.rachaVictIni, r.rachaVictFin, !!r.rachaVictMax)}
         </div>
-        <div class="record-card" ${clickGoleada}>
+        <div ${rc(r.mejorGoleada && r.mejorGoleada.p)} ${clickGoleada}>${star(r.mejorGoleada && r.mejorGoleada.p)}
           <div class="record-card-label">🎯 Mayor goleada</div>
           ${fmtPartido(r.mejorGoleada, true)}
         </div>
-        <div class="record-card" ${clickDerrota}>
+        <div ${rc(r.peorDerrota && r.peorDerrota.p)} ${clickDerrota}>${star(r.peorDerrota && r.peorDerrota.p)}
           <div class="record-card-label">😖 Peor derrota</div>
           ${fmtPartido(r.peorDerrota, false)}
         </div>
-        <div class="record-card record-card-extra" ${clickEmpates}>
+        <div ${rc(r.rachaEmpatesFin, 'record-card-extra')} ${clickEmpates}>${star(r.rachaEmpatesFin)}
           <div class="record-card-label">🤝 Racha de empates</div>
           ${fmtRacha(r.rachaEmpatesMax, r.rachaEmpatesIni, r.rachaEmpatesFin, !!r.rachaEmpatesMax)}
         </div>
-        <div class="record-card record-card-extra" ${clickDerrotasRacha}>
+        <div ${rc(r.rachaDerrotasFin, 'record-card-extra')} ${clickDerrotasRacha}>${star(r.rachaDerrotasFin)}
           <div class="record-card-label">❌ Racha de derrotas</div>
           ${fmtRacha(r.rachaDerrotasMax, r.rachaDerrotasIni, r.rachaDerrotasFin, !!r.rachaDerrotasMax, 'var(--rojo)')}
         </div>
-        <div class="record-card record-card-extra" ${clickSinGanar}>
+        <div ${rc(r.rachaSinGanarFin, 'record-card-extra')} ${clickSinGanar}>${star(r.rachaSinGanarFin)}
           <div class="record-card-label">📉 Racha más larga sin ganar</div>
           ${fmtRacha(r.rachaSinGanarMax, r.rachaSinGanarIni, r.rachaSinGanarFin, !!r.rachaSinGanarMax, 'var(--rojo)')}
         </div>
