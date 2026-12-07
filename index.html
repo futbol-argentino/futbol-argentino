@@ -404,6 +404,7 @@ table.tabla-rivales-fija{table-layout:fixed;width:100%;min-width:860px}
 table.tabla-rivales-fija th:nth-child(1),table.tabla-rivales-fija td:nth-child(1){width:56px}
 table.tabla-rivales-fija th:nth-child(n+3):nth-child(-n+9),table.tabla-rivales-fija td:nth-child(n+3):nth-child(-n+9){width:80px;padding-left:6px;padding-right:6px}
 table.tabla-rivales-fija th:nth-child(10),table.tabla-rivales-fija td:nth-child(10){width:120px;padding-left:6px;padding-right:6px}
+table.tabla-rivales-fija th:nth-child(11),table.tabla-rivales-fija td:nth-child(11){width:56px;padding-left:4px;padding-right:4px}
 table.tabla-rivales-fija td:nth-child(2){overflow:hidden;white-space:nowrap}
 table.tabla-rivales-fija th{overflow:hidden;text-overflow:clip}
 @media(max-width:600px){.tabla-scroll table.tabla-rivales-fija{width:1000px!important;min-width:1000px!important}}
@@ -1323,6 +1324,12 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .nov-lista li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .nov-sub{font-size:12px;color:var(--texto-3)}
 .nov-tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--fondo-3);color:var(--texto-2);white-space:nowrap}
+.ig-barra{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ig-sep{width:1px;height:24px;background:var(--borde-hover)}
+.cl-btn.activo{background:var(--oro);color:#0a0a23;border-color:var(--oro)}
+.ig-primario{background:var(--celeste);color:#0a0a23;border-color:var(--celeste)}
+.ig-cam{background:transparent;border:1px solid var(--borde-hover);border-radius:6px;cursor:pointer;font-size:13px;padding:3px 7px;color:var(--texto-1)}
+.ig-cam:hover{border-color:var(--borde-activo)}
 .cl-input{width:100%;box-sizing:border-box;background:var(--fondo-3);border:1px solid var(--borde);border-radius:8px;padding:9px 12px;color:var(--texto-1);font-family:var(--fuente-cuerpo);font-size:14px}
 .cl-input:focus{outline:none;border-color:var(--borde-activo)}
 .cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
@@ -1832,6 +1839,7 @@ header::after{animation:none;height:4px;background:var(--azul)}
                   <th class="ord" data-col="gc" style="text-align:center;" onclick="ordenarRivales('gc')" title="Ordenar por goles en contra">GC</th>
                   <th class="ord" data-col="dg" style="text-align:center;" onclick="ordenarRivales('dg')" title="Ordenar por diferencia de gol">DG</th>
                   <th class="ord" data-col="dif" style="text-align:center;" onclick="ordenarRivales('dif')" title="Ordenar por diferencia (PG - PP)">Diferencia</th>
+                  <th style="text-align:center;" title="Crear imagen para redes">📸</th>
                 </tr>
               </thead>
               <tbody id="tabla-rivales"></tbody>
@@ -3532,7 +3540,7 @@ function renderDetalleClasico(c) {
   const cont = document.getElementById('clasicos-vista-detalle');
   const S = clStats(c), nA = equipos[c.idA], nB = equipos[c.idB];
   const eqHdr = (id, n) => `<div class="cl-hero-eq" onclick="irAEquipoClasico('${id}')" title="Ver ficha de ${_novEsc(n)}">${escudoImg(n, 84)}<div class="cl-hero-nombre-eq">${_novEsc(n)}</div></div>`;
-  let h = `<button class="cl-btn" onclick="mostrarListaClasicos()">← Todos los clásicos</button>
+  let h = `<button class="cl-btn" onclick="mostrarListaClasicos()">← Todos los clásicos</button> <button class="cl-btn" onclick="igAbrirCruce('${c.idA}','${c.idB}')">📸 Crear imagen</button>
     <div class="cl-hero">${eqHdr(c.idA, nA)}
       <div class="cl-hero-centro">${c.nombre ? `<div class="cl-hero-titulo">${_novEsc(c.nombre)}</div>` : `<div class="cl-vs-big cl-vs-solo">VS</div>`}</div>${eqHdr(c.idB, nB)}</div>`;
   if (c.origen || c.desc) h += `<div class="nov-card" style="margin-bottom:16px;">${c.origen ? `<div class="cl-origen"><b>Origen:</b> ${_novEsc(c.origen)}</div>` : ''}${c.desc ? `<div class="cl-desc">${_novEsc(c.desc)}</div>` : ''}</div>`;
@@ -5573,7 +5581,7 @@ function renderRivalesPagina() {
 
   document.getElementById('detalle-rivales-count').textContent = total + ' rivales';
   if (!total) {
-    document.getElementById('tabla-rivales').innerHTML = '<tr class="loading-row"><td colspan="10">No hay partidos con ese filtro.</td></tr>';
+    document.getElementById('tabla-rivales').innerHTML = '<tr class="loading-row"><td colspan="11">No hay partidos con ese filtro.</td></tr>';
     const pg = document.getElementById('pag-rivales'); pg.style.display = 'none'; pg.innerHTML = '';
     return;
   }
@@ -5593,6 +5601,7 @@ function renderRivalesPagina() {
       <td style="text-align:center;">${r.gc}</td>
       <td style="text-align:center;color:var(--texto-2);">${dg > 0 ? '+'+dg : dg}</td>
       <td style="text-align:center;font-family:var(--fuente-titulo);font-size:18px;font-weight:700;color:${difColor};">${difTxt}</td>
+      <td style="text-align:center;"><button class="ig-cam" onclick="event.stopPropagation();igAbrir('${r.rid}')" title="Crear imagen para redes">📸</button></td>
     </tr>`;
   }).join('');
 
@@ -8583,6 +8592,128 @@ function _novRecordsTexto(rec, L) {
   rec.cortadas.forEach((a, j) => { if (a.length) L.push(`• Se cortó la ${_NOV_REC_T[j].t.replace(/^\S+\s/, '').toLowerCase()} de: ` + lim5(a, x => `${x.nombre} (${x.duro})`)); });
   rec.enCurso.forEach((a, j) => { if (a.length) L.push(`• ${_NOV_REC_T[j].t.replace(/^\S+\s/, '')} en curso: ` + lim5(a, x => `${x.nombre} (${x.act})`)); });
 }
+
+
+// ═══════════════════════════════════════════════════════════════
+//  IMÁGENES PARA REDES (se dibujan en un canvas, sin librerías)
+//  Formatos: Post 4:5 (1080x1350) e Historia 9:16 (1080x1920). Plantillas: 'tabla' y 'cruce'.
+// ═══════════════════════════════════════════════════════════════
+const IG_MARCA = 'BASE DE DATOS DEL FÚTBOL ARGENTINO';   // ← cambialo por tu usuario/web si querés
+const IG_C = { bg1: '#0a0a23', bg2: '#17174a', card: '#1c1c45', oro: '#FBBF24', verde: '#4ADE80', gris: '#8c8cb0', txt: '#F1F1FA', rojo: '#F87171' };
+let _igEstado = null;
+const _igCache = {};
+
+function _igCargarEscudo(nombre) {
+  return new Promise(res => {
+    const src = ESCUDOS[nombre]; if (!src) return res(null);
+    if (_igCache[src]) return res(_igCache[src]);
+    const im = new Image(); im.onload = () => { _igCache[src] = im; res(im); }; im.onerror = () => res(null); im.src = src;
+  });
+}
+function _igEscudo(ctx, im, nombre, cx, cy, size) {
+  if (im) { const r = Math.min(size / im.width, size / im.height), w = im.width * r, h = im.height * r; ctx.drawImage(im, cx - w / 2, cy - h / 2, w, h); return; }
+  ctx.fillStyle = IG_C.card; ctx.beginPath(); ctx.arc(cx, cy, size / 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = IG_C.txt; ctx.font = `900 ${size * 0.34}px Lato, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(nombre).slice(0, 2).toUpperCase(), cx, cy);
+}
+function _igTxt(ctx, txt, x, y, o = {}) {
+  let px = o.px || 32; const w = o.w || 700, maxW = o.maxW || 9999;
+  txt = String(txt == null ? '' : txt);
+  for (;;) { ctx.font = `${w} ${px}px Lato, sans-serif`; if (ctx.measureText(txt).width <= maxW || px <= 14) break; px -= 2; }
+  ctx.fillStyle = o.c || IG_C.txt; ctx.textAlign = o.a || 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y);
+}
+function _igFondo(ctx, W, H, off) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, IG_C.bg1); g.addColorStop(1, IG_C.bg2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = IG_C.oro; ctx.fillRect(0, 0, W, 14); ctx.fillRect(0, H - 14, W, 14);
+  _igTxt(ctx, IG_MARCA, W / 2, off + 1305, { px: 24, c: IG_C.gris });
+}
+function _igBarra(ctx, x, y, w, h, a, e, b, t) {
+  ctx.fillStyle = '#2a2a5a'; ctx.fillRect(x, y, w, h);
+  let cx = x; [[a, IG_C.verde], [e, '#6b6b8c'], [b, IG_C.oro]].forEach(([n, col]) => { const ww = t ? w * n / t : 0; ctx.fillStyle = col; ctx.fillRect(cx, y, ww, h); cx += ww; });
+}
+
+async function _igDibujarCruce(ctx, W, off, iA, iB) {
+  const nA = equipos[iA], nB = equipos[iB], S = clStats({ idA: iA, idB: iB });
+  const ult = S.L.slice(-3).reverse();
+  const nombres = new Set([nA, nB]); ult.forEach(m => { nombres.add(equipos[m.p.Local_ID]); nombres.add(equipos[m.p.Visitante_ID]); });
+  const imgs = {}; await Promise.all([...nombres].map(async n => { imgs[n] = await _igCargarEscudo(n); }));
+  const y0 = off;
+  _igTxt(ctx, 'HISTORIAL', W / 2, y0 + 100, { px: 34, c: IG_C.oro, w: 900 });
+  _igEscudo(ctx, imgs[nA], nA, 260, y0 + 270, 230); _igEscudo(ctx, imgs[nB], nB, W - 260, y0 + 270, 230);
+  _igTxt(ctx, 'VS', W / 2, y0 + 270, { px: 64, c: IG_C.gris, w: 900 });
+  _igTxt(ctx, nA, 260, y0 + 430, { px: 44, maxW: 440, w: 900 }); _igTxt(ctx, nB, W - 260, y0 + 430, { px: 44, maxW: 440, w: 900 });
+  if (!S.pj) { _igTxt(ctx, 'Sin partidos registrados', W / 2, y0 + 700, { px: 40, c: IG_C.gris }); return; }
+  [[S.gA, IG_C.verde, 'Victorias ' + nA, 200], [S.e, '#a3a3c2', 'Empates', W / 2], [S.gB, IG_C.oro, 'Victorias ' + nB, W - 200]].forEach(([n, col, lbl, x]) => {
+    _igTxt(ctx, n, x, y0 + 560, { px: 130, c: col, w: 900 }); _igTxt(ctx, lbl, x, y0 + 645, { px: 26, maxW: 300, c: IG_C.gris });
+  });
+  _igBarra(ctx, 80, y0 + 700, W - 160, 16, S.gA, S.e, S.gB, S.pj);
+  _igTxt(ctx, `${S.pj} partidos  ·  ${S.golesA + S.golesB} goles  (${S.golesA} - ${S.golesB})`, W / 2, y0 + 760, { px: 30, c: IG_C.txt });
+  _igTxt(ctx, `ÚLTIMOS ${ult.length} RESULTADOS`, W / 2, y0 + 850, { px: 28, c: IG_C.oro, w: 900 });
+  ult.forEach((m, i) => {
+    const y = y0 + 940 + i * 112, p = m.p, nl = equipos[p.Local_ID], nv = equipos[p.Visitante_ID];
+    ctx.fillStyle = IG_C.card; ctx.fillRect(60, y - 48, W - 120, 98);
+    const col = m.res === 'G' ? IG_C.verde : m.res === 'P' ? IG_C.oro : '#a3a3c2';
+    const f = m.iso ? formatearFechaDisplay(m.iso) : '', t = m.torneo ? _nombreBaseTorneo(m.torneo) : '';
+    _igTxt(ctx, [f, t].filter(Boolean).join('  ·  '), W / 2, y - 31, { px: 20, c: IG_C.gris, maxW: 900, w: 400 });
+    _igTxt(ctx, nl, W / 2 - 130, y + 12, { px: 32, a: 'right', maxW: 320 }); _igEscudo(ctx, imgs[nl], nl, W / 2 - 96 + 0, y + 12, 46);
+    _igTxt(ctx, `${p.Goles_Local} - ${p.Goles_Visitante}`, W / 2, y + 12, { px: 44, c: col, w: 900 });
+    _igEscudo(ctx, imgs[nv], nv, W / 2 + 96, y + 12, 46); _igTxt(ctx, nv, W / 2 + 130, y + 12, { px: 32, a: 'left', maxW: 320 });
+  });
+}
+
+async function _igDibujarTabla(ctx, W, off, st) {
+  const lista = st.lista, idx = Math.max(0, lista.findIndex(r => String(r.rid) === String(st.idB)));
+  const ini = Math.max(0, Math.min(idx - 2, lista.length - 5)), filas = lista.slice(ini, ini + 5);
+  const nA = equipos[st.idA], y0 = off, imA = await _igCargarEscudo(nA);
+  const imgs = {}; await Promise.all(filas.map(async r => { imgs[r.nombre] = await _igCargarEscudo(r.nombre); }));
+  _igTxt(ctx, 'HISTORIAL VS RIVALES', W / 2, y0 + 100, { px: 34, c: IG_C.oro, w: 900 });
+  _igEscudo(ctx, imA, nA, W / 2, y0 + 250, 170);
+  _igTxt(ctx, nA, W / 2, y0 + 385, { px: 54, w: 900, maxW: 900 });
+  const cols = [['PJ', 592], ['PG', 654], ['PE', 716], ['PP', 778], ['GF', 840], ['GC', 902], ['DIF', 978]];
+  const yh = y0 + 470;
+  _igTxt(ctx, '#', 70, yh, { px: 24, c: IG_C.gris }); _igTxt(ctx, 'RIVAL', 130, yh, { px: 24, c: IG_C.gris, a: 'left' });
+  cols.forEach(([h, x]) => _igTxt(ctx, h, x, yh, { px: 24, c: IG_C.gris }));
+  filas.forEach((r, i) => {
+    const y = yh + 80 + i * 126, sel = String(r.rid) === String(st.idB);
+    ctx.fillStyle = sel ? 'rgba(251,191,36,.16)' : IG_C.card; ctx.fillRect(40, y - 52, W - 80, 104);
+    if (sel) { ctx.strokeStyle = IG_C.oro; ctx.lineWidth = 4; ctx.strokeRect(40, y - 52, W - 80, 104); }
+    _igTxt(ctx, ini + i + 1, 70, y, { px: 30, c: IG_C.gris });
+    _igEscudo(ctx, imgs[r.nombre], r.nombre, 160, y, 62);
+    _igTxt(ctx, r.nombre, 204, y, { px: 34, a: 'left', maxW: 330, w: sel ? 900 : 700, c: sel ? IG_C.oro : IG_C.txt });
+    const dif = r.dif > 0 ? '+' + r.dif : '' + r.dif;
+    [[r.pj, IG_C.txt], [r.pg, IG_C.verde], [r.pe, '#FCD34D'], [r.pp, IG_C.rojo], [r.gf, IG_C.txt], [r.gc, IG_C.txt]].forEach(([v, c], k) => _igTxt(ctx, v, cols[k][1], y, { px: 32, c }));
+    _igTxt(ctx, dif, 978, y, { px: 38, w: 900, c: r.dif > 0 ? IG_C.verde : r.dif < 0 ? IG_C.rojo : '#FCD34D' });
+  });
+  _igTxt(ctx, `Mostrando los puestos ${ini + 1} a ${ini + filas.length} de ${lista.length} rivales`, W / 2, yh + 80 + 5 * 126 - 10, { px: 22, c: IG_C.gris, w: 400 });
+}
+
+async function igRender() {
+  const st = _igEstado, cv = document.getElementById('ig-canvas'); if (!st || !cv) return;
+  const W = 1080, H = st.formato === 'historia' ? 1920 : 1350, off = (H - 1350) / 2;
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  try { await Promise.all([document.fonts.load('900 40px Lato'), document.fonts.load('400 20px Lato')]); } catch (e) {}
+  _igFondo(ctx, W, H, off);
+  if (st.tipo === 'tabla' && st.lista) await _igDibujarTabla(ctx, W, off, st); else await _igDibujarCruce(ctx, W, off, st.idA, st.idB);
+  document.querySelectorAll('#ig-modal [data-ig]').forEach(b => b.classList.toggle('activo', b.dataset.ig === st.tipo || b.dataset.ig === st.formato));
+}
+function _igMostrar(st) {
+  _igEstado = st;
+  document.getElementById('ig-modal').style.display = 'flex';
+  document.getElementById('ig-btn-tabla').style.display = st.lista ? '' : 'none';
+  const sh = document.getElementById('ig-btn-compartir'); if (sh) sh.style.display = (navigator.canShare && navigator.share) ? '' : 'none';
+  igRender();
+}
+function igAbrir(rid) { _igMostrar({ idA: _rivalesEquipoId, idB: String(rid), lista: _rivalesLista.slice(), tipo: 'tabla', formato: 'post' }); }
+function igAbrirCruce(a, b) { _igMostrar({ idA: a, idB: b, lista: null, tipo: 'cruce', formato: 'post' }); }
+function igCambiar(k, v) { if (!_igEstado) return; _igEstado[k] = v; igRender(); }
+function igCerrar() { document.getElementById('ig-modal').style.display = 'none'; }
+function _igBlob() { return new Promise(res => document.getElementById('ig-canvas').toBlob(res, 'image/png')); }
+function _igNombreArchivo() { const st = _igEstado, s = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_'); return `${s(equipos[st.idA])}_vs_${s(equipos[st.idB])}_${st.tipo}_${st.formato}.png`; }
+async function igDescargar() { const b = await _igBlob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = _igNombreArchivo(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function igCopiar() { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await _igBlob() })]); alert('Imagen copiada. Pegala donde quieras.'); } catch (e) { alert('Tu navegador no permite copiar imágenes. Usá "Descargar".'); } }
+async function igCompartir() { try { const f = new File([await _igBlob()], _igNombreArchivo(), { type: 'image/png' }); await navigator.share({ files: [f] }); } catch (e) {} }
 
 function _novFechaRango(r) {
   if (!r.desde) return '';
@@ -16963,5 +17094,21 @@ new MutationObserver(() => {
 document.addEventListener('DOMContentLoaded', () => _bdfaEtiquetarTablas(document));
 _bdfaEtiquetarTablas(document);
 </script>
+<div id="ig-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(5,5,20,.92);align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:14px;" onclick="if(event.target===this)igCerrar()">
+  <div class="ig-barra">
+    <button class="cl-btn" id="ig-btn-tabla" data-ig="tabla" onclick="igCambiar('tipo','tabla')">📊 Fragmento de tabla</button>
+    <button class="cl-btn" data-ig="cruce" onclick="igCambiar('tipo','cruce')">⚔️ Historial del cruce</button>
+    <span class="ig-sep"></span>
+    <button class="cl-btn" data-ig="post" onclick="igCambiar('formato','post')">Post 4:5</button>
+    <button class="cl-btn" data-ig="historia" onclick="igCambiar('formato','historia')">Historia 9:16</button>
+  </div>
+  <canvas id="ig-canvas" style="max-width:100%;max-height:72vh;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6);"></canvas>
+  <div class="ig-barra">
+    <button class="cl-btn ig-primario" onclick="igDescargar()">⬇️ Descargar PNG</button>
+    <button class="cl-btn" onclick="igCopiar()">📋 Copiar</button>
+    <button class="cl-btn" id="ig-btn-compartir" onclick="igCompartir()" style="display:none;">📤 Compartir</button>
+    <button class="cl-btn" onclick="igCerrar()">✕ Cerrar</button>
+  </div>
+</div>
 </body>
 </html>
