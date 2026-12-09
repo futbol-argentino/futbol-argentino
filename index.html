@@ -4916,6 +4916,10 @@ function calcularRecordsEquipo(id, partidosEquipo) {
   let bufferDerrotas = [], rachaDerrotasPartidos = [];
   let rachaSinGanarAct = 0, rachaSinGanarMax = 0, rachaSinGanarIni = null, rachaSinGanarFin = null;
   let bufferSinGanar = [], rachaSinGanarPartidos = [];
+  let rachaMarcandoAct = 0, rachaMarcandoMax = 0, rachaMarcandoIni = null, rachaMarcandoFin = null;
+  let bufferMarcando = [], rachaMarcandoPartidos = [];
+  let rachaVallaAct = 0, rachaVallaMax = 0, rachaVallaIni = null, rachaVallaFin = null;
+  let bufferValla = [], rachaVallaPartidos = [];
   let mejorGoleada = null, peorDerrota = null;
 
   ordenados.forEach(p => {
@@ -5002,6 +5006,36 @@ function calcularRecordsEquipo(id, partidosEquipo) {
       rachaSinGanarAct = 0;
     }
 
+    // Partidos seguidos marcando (al menos 1 gol a favor)
+    if (gf > 0) {
+      bufferMarcando.push(p);
+      rachaMarcandoAct = bufferMarcando.length;
+      if (rachaMarcandoAct >= rachaMarcandoMax) {
+        rachaMarcandoMax = rachaMarcandoAct;
+        rachaMarcandoPartidos = [...bufferMarcando];
+        rachaMarcandoIni = rachaMarcandoPartidos[0];
+        rachaMarcandoFin = rachaMarcandoPartidos[rachaMarcandoPartidos.length-1];
+      }
+    } else {
+      bufferMarcando = [];
+      rachaMarcandoAct = 0;
+    }
+
+    // Partidos seguidos sin recibir goles (valla invicta)
+    if (gc === 0) {
+      bufferValla.push(p);
+      rachaVallaAct = bufferValla.length;
+      if (rachaVallaAct >= rachaVallaMax) {
+        rachaVallaMax = rachaVallaAct;
+        rachaVallaPartidos = [...bufferValla];
+        rachaVallaIni = rachaVallaPartidos[0];
+        rachaVallaFin = rachaVallaPartidos[rachaVallaPartidos.length-1];
+      }
+    } else {
+      bufferValla = [];
+      rachaVallaAct = 0;
+    }
+
     // Goleada más grande / peor derrota (solo partidos con resultado normal, no definiciones por penales)
     if (esResultadoNormal(p.Tipo_Definicion)) {
       if (resultado === 'G' && (!mejorGoleada || dif > mejorGoleada.dif)) mejorGoleada = { dif, p, gf, gc };
@@ -5023,6 +5057,8 @@ function calcularRecordsEquipo(id, partidosEquipo) {
   const corteEmpates = encontrarCorte(rachaEmpatesPartidos);
   const corteDerrotas = encontrarCorte(rachaDerrotasPartidos);
   const corteSinGanar = encontrarCorte(rachaSinGanarPartidos);
+  const corteMarcando = encontrarCorte(rachaMarcandoPartidos);
+  const corteValla = encontrarCorte(rachaVallaPartidos);
 
   return {
     rachaInvictaMax, rachaInvictaIni, rachaInvictaFin, rachaInvictaPartidos, corteInvicta,
@@ -5030,6 +5066,8 @@ function calcularRecordsEquipo(id, partidosEquipo) {
     rachaEmpatesMax, rachaEmpatesIni, rachaEmpatesFin, rachaEmpatesPartidos, corteEmpates,
     rachaDerrotasMax, rachaDerrotasIni, rachaDerrotasFin, rachaDerrotasPartidos, corteDerrotas,
     rachaSinGanarMax, rachaSinGanarIni, rachaSinGanarFin, rachaSinGanarPartidos, corteSinGanar,
+    rachaMarcandoMax, rachaMarcandoIni, rachaMarcandoFin, rachaMarcandoPartidos, corteMarcando,
+    rachaVallaMax, rachaVallaIni, rachaVallaFin, rachaVallaPartidos, corteValla,
     mejorGoleada, peorDerrota
   };
 }
@@ -5083,6 +5121,8 @@ function renderRecordsEquipo(id, r) {
   const clickEmpates = r.rachaEmpatesMax ? `onclick="abrirModalRacha('empates')"` : '';
   const clickDerrotasRacha = r.rachaDerrotasMax ? `onclick="abrirModalRacha('derrotas')"` : '';
   const clickSinGanar = r.rachaSinGanarMax ? `onclick="abrirModalRacha('singanar')"` : '';
+  const clickMarcando = r.rachaMarcandoMax ? `onclick="abrirModalRacha('marcando')"` : '';
+  const clickValla = r.rachaVallaMax ? `onclick="abrirModalRacha('valla')"` : '';
   const clickGoleada = r.mejorGoleada ? `onclick="verPartido('${r.mejorGoleada.p.ID_Partido}')"` : '';
   const clickDerrota = r.peorDerrota ? `onclick="verPartido('${r.peorDerrota.p.ID_Partido}')"` : '';
 
@@ -5119,6 +5159,14 @@ function renderRecordsEquipo(id, r) {
           <div class="record-card-label">📉 Racha más larga sin ganar</div>
           ${fmtRacha(r.rachaSinGanarMax, r.rachaSinGanarIni, r.rachaSinGanarFin, !!r.rachaSinGanarMax, 'var(--rojo)')}
         </div>
+        <div ${rc(r.rachaMarcandoFin, 'record-card-extra')} ${clickMarcando}>${star(r.rachaMarcandoFin)}
+          <div class="record-card-label">⚽ Partidos seguidos marcando</div>
+          ${fmtRacha(r.rachaMarcandoMax, r.rachaMarcandoIni, r.rachaMarcandoFin, !!r.rachaMarcandoMax, 'var(--verde)')}
+        </div>
+        <div ${rc(r.rachaVallaFin, 'record-card-extra')} ${clickValla}>${star(r.rachaVallaFin)}
+          <div class="record-card-label">🧤 Partidos seguidos sin recibir goles</div>
+          ${fmtRacha(r.rachaVallaMax, r.rachaVallaIni, r.rachaVallaFin, !!r.rachaVallaMax, 'var(--celeste)')}
+        </div>
       </div>
       <button class="records-arrow records-arrow-right" onclick="scrollRecords(1)" aria-label="Ver más récords">›</button>
       <button class="records-mas-btn" id="records-mas-btn" onclick="toggleRecordsMas()">▼ Mostrar más</button>
@@ -5150,6 +5198,8 @@ function abrirModalRacha(tipo) {
     empates:   { partidos: r.rachaEmpatesPartidos,   corte: r.corteEmpates,   titulo: `🤝 Racha de empates de ${nombre}`,   vigente: 'sigue empatando' },
     derrotas:  { partidos: r.rachaDerrotasPartidos,  corte: r.corteDerrotas,  titulo: `❌ Racha de derrotas de ${nombre}`,  vigente: 'sigue perdiendo' },
     singanar:  { partidos: r.rachaSinGanarPartidos,  corte: r.corteSinGanar,  titulo: `📉 Racha sin ganar de ${nombre}`,    vigente: 'sigue sin ganar' },
+    marcando:  { partidos: r.rachaMarcandoPartidos,  corte: r.corteMarcando,  titulo: `⚽ Partidos seguidos marcando de ${nombre}`, vigente: 'sigue marcando' },
+    valla:     { partidos: r.rachaVallaPartidos,     corte: r.corteValla,     titulo: `🧤 Partidos seguidos sin recibir goles de ${nombre}`, vigente: 'sigue sin recibir goles' },
   }[tipo];
   if (!CONF) return;
   const lista = CONF.partidos;
