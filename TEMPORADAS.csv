@@ -177,7 +177,7 @@ ID_Temporada,Año,Competencia,Division,Campeon,Subcampeon,Ascensos,Descensos,Fot
 176,1916,Campeonato de Primera Division 1916,Primera Division,Racing Club,Platense,,Belgrano Athletic;Quilmes,
 177,1915,Campeonato de Primera Division 1915,Primera Division,Racing Club,San Isidro,,Sportivo Floresta;Comercio;Defensores de Belgrano;Kimberley,
 178,2026,Copa De La Liga Apertura 2026,Primera Division,Belgrano,River Plate,,,apertura_2025.jpg
-179,2026,Copa De La Liga Clausura 2026,Primera Division,,,,,apertura_2025.jpg
+179,2026,Copa De La Liga Clausura 2026,Primera Division,,,,Aldosivi;Estudiantes RC,apertura_2025.jpg
 180,2025,Primera Nacional 2025,Segunda Division,Gimnasia de Mendoza,Deportivo Madryn,Gimnasia de Mendoza;Estudiantes RC,Alvarado;Arsenal;Defensores Unidos;Talleres RdE,
 181,2025,Primera B Metropolitana 2025,Tercera Division,Midland,Real Pilar,Midland;Acassuso,Fenix;Sacachispas,
 182,2025,Primera C 2025,Cuarta Division,Camioneros,Ituzaingo,Camioneros;Ituzaingo,,
@@ -189,7 +189,7 @@ ID_Temporada,Año,Competencia,Division,Campeon,Subcampeon,Ascensos,Descensos,Fot
 188,2024,Primera B Metropolitana 2024,Tercera Division,Colegiales,Los Andes,Colegiales;Los Andes,Cañuelas,
 189,2024,Primera C 2024,Cuarta Division,Real Pilar,General Lamadrid,Real Pilar,,
 190,2024,Federal A 2024,Tercera Division,Central Norte,Sarmiento La Banda,Central Norte,Defensores de Pronunciamiento;Ferro Carril Oeste (GP);Sansisena;Union de Sunchales,
-191,2024,Promocional Amateur 2025,Quinta Division,Camioneros,Estrella del Sur,Camioneros;Estrella del Sur,,
+191,2024,Promocional Amateur 2024,Quinta Division,Camioneros,Estrella del Sur,Camioneros;Estrella del Sur,,
 192,2024,Copa Argentina 2024,Copa Nacional,Central Cordoba SdE,Velez Sarsfield,,,
 193,2023,Primera Nacional 2023,Segunda Division,Independiente Rivadavia,Almirante Brown,Independiente Rivadavia;Deportivo Riestra,Flandria;Villa Dalmine,
 194,2023,Primera B Metropolitana 2023,Tercera Division,Talleres RdE,San Miguel,Talleres RdE;San Miguel,Ituzaingo,
@@ -303,3 +303,9 @@ ID_Temporada,Año,Competencia,Division,Campeon,Subcampeon,Ascensos,Descensos,Fot
 302,2009/2010,Primera C 2009/2010,Cuarta Division,Barracas Central,Excursionistas,Barracas Central,Sportivo Barracas;Argentino de Rosario,
 303,2009/2010,Primera D 2009/2010,Quinta Division,UAI Urquiza,San Martin de Burzaco,UAI Urquiza;Liniers,Muñiz,
 304,2009/2010,Argentino A 2009/2010,Tercera Division,Patronato,Santamarina,Patronato,Ben Hur;Juventud de Pergamino,
+305,2026,Primera Nacional 2026,Segunda Division,Godoy Cruz,Tristan Suarez,Godoy Cruz,Acassuso;Guemes SdE;Nueva Chicago;San Miguel,
+306,2026,Primera B Metropolitana 2026,Tercera Division,Excursionistas,Arsenal,Excursionistas,Ituzaingo;UAI Urquiza,
+307,2026,Primera C 2026,Cuarta Division,Lujan,Berazategui,Lujan,Muñiz,
+308,2026,Federal A 2026,Tercera Division,San Martin de Formosa,Cipolletti,San Martin de Formosa,Santamarina;Sarmiento de Resistencia;Sol de Mayo;Tucumán Central,
+309,2026,Promocional Amateur 2026,Quinta Division,Barrancas,Social Atletico Television,Barrancas,,
+310,2026,Copa Argentina 2026,Copa Nacional,Boca Juniors,Platense,,,
