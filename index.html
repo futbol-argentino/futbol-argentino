@@ -5069,6 +5069,11 @@ function calcularRecordsEquipo(id, partidosEquipo) {
     rachaMarcandoMax, rachaMarcandoIni, rachaMarcandoFin, rachaMarcandoPartidos, corteMarcando,
     rachaVallaMax, rachaVallaIni, rachaVallaFin, rachaVallaPartidos, corteValla,
     rachaInvictaAct, rachaVictAct, rachaEmpatesAct, rachaDerrotasAct, rachaSinGanarAct, rachaMarcandoAct, rachaVallaAct,
+    actPartidos: {
+      invicta: [...bufferInv], victorias: [...bufferVict], empates: [...bufferEmpates], derrotas: [...bufferDerrotas],
+      singanar: [...bufferSinGanar], marcando: [...bufferMarcando], valla: [...bufferValla]
+    },
+    ultimoPartido: ordenados.length ? ordenados[ordenados.length - 1] : null,
     mejorGoleada, peorDerrota
   };
 }
@@ -5083,7 +5088,7 @@ function renderRecordsEquipo(id, r) {
 
   const fechaCorta = f => f ? (f.split('T')[0] || f) : '';
 
-  const fmtRacha = (max, ini, fin, clickable, color, actual) => {
+  const fmtRacha = (max, ini, fin, clickable, color, actual, tipo) => {
     if (!max) return `<div class="record-card-body"><div style="color:var(--texto-3);font-size:12px;">Sin datos suficientes</div></div>`;
     const fIni = fechaCorta(ini?.Fecha), fFin = fechaCorta(fin?.Fecha);
     return `
@@ -5092,7 +5097,7 @@ function renderRecordsEquipo(id, r) {
         <div style="font-size:12px;color:var(--texto-2);margin-bottom:4px;">partido${max>1?'s':''}</div>
         <div style="font-size:11px;color:var(--texto-3);">${fIni}${fFin && fFin!==fIni ? ' → '+fFin : ''}</div>
         ${clickable ? '<div style="font-size:10px;color:var(--celeste);margin-top:8px;">Ver partidos →</div>' : ''}
-        ${actual !== undefined ? `<div title="Racha que lleva actualmente, contando desde el último partido" style="position:absolute;right:0;bottom:0;font-size:10px;color:var(--texto-3);line-height:1.2;">Actual: <b style="color:${actual>0?'var(--texto-1)':'var(--texto-3)'};">${actual}</b></div>` : ''}
+        ${actual !== undefined ? `<div onclick="event.stopPropagation();abrirModalRacha('${tipo}','actual')" title="Ver la racha actual" style="position:absolute;right:0;bottom:0;font-size:10px;color:var(--texto-3);line-height:1.2;cursor:pointer;text-decoration:underline dotted;">Actual: <b style="color:${actual>0?'var(--texto-1)':'var(--texto-3)'};">${actual}</b></div>` : ''}
       </div>
     `;
   };
@@ -5135,11 +5140,11 @@ function renderRecordsEquipo(id, r) {
       <div class="records-carousel" id="records-carousel">
         <div ${rc(r.rachaInvictaFin)} ${clickInvicta}>${star(r.rachaInvictaFin)}
           <div class="record-card-label">🔥 Racha invicta más larga</div>
-          ${fmtRacha(r.rachaInvictaMax, r.rachaInvictaIni, r.rachaInvictaFin, !!r.rachaInvictaMax, undefined, r.rachaInvictaAct)}
+          ${fmtRacha(r.rachaInvictaMax, r.rachaInvictaIni, r.rachaInvictaFin, !!r.rachaInvictaMax, undefined, r.rachaInvictaAct, 'invicta')}
         </div>
         <div ${rc(r.rachaVictFin)} ${clickVict}>${star(r.rachaVictFin)}
           <div class="record-card-label">✅ Racha de victorias</div>
-          ${fmtRacha(r.rachaVictMax, r.rachaVictIni, r.rachaVictFin, !!r.rachaVictMax, undefined, r.rachaVictAct)}
+          ${fmtRacha(r.rachaVictMax, r.rachaVictIni, r.rachaVictFin, !!r.rachaVictMax, undefined, r.rachaVictAct, 'victorias')}
         </div>
         <div ${rc(r.mejorGoleada && r.mejorGoleada.p)} ${clickGoleada}>${star(r.mejorGoleada && r.mejorGoleada.p)}
           <div class="record-card-label">🎯 Mayor goleada</div>
@@ -5151,23 +5156,23 @@ function renderRecordsEquipo(id, r) {
         </div>
         <div ${rc(r.rachaEmpatesFin, 'record-card-extra')} ${clickEmpates}>${star(r.rachaEmpatesFin)}
           <div class="record-card-label">🤝 Racha de empates</div>
-          ${fmtRacha(r.rachaEmpatesMax, r.rachaEmpatesIni, r.rachaEmpatesFin, !!r.rachaEmpatesMax, undefined, r.rachaEmpatesAct)}
+          ${fmtRacha(r.rachaEmpatesMax, r.rachaEmpatesIni, r.rachaEmpatesFin, !!r.rachaEmpatesMax, undefined, r.rachaEmpatesAct, 'empates')}
         </div>
         <div ${rc(r.rachaDerrotasFin, 'record-card-extra')} ${clickDerrotasRacha}>${star(r.rachaDerrotasFin)}
           <div class="record-card-label">❌ Racha de derrotas</div>
-          ${fmtRacha(r.rachaDerrotasMax, r.rachaDerrotasIni, r.rachaDerrotasFin, !!r.rachaDerrotasMax, 'var(--rojo)', r.rachaDerrotasAct)}
+          ${fmtRacha(r.rachaDerrotasMax, r.rachaDerrotasIni, r.rachaDerrotasFin, !!r.rachaDerrotasMax, 'var(--rojo)', r.rachaDerrotasAct, 'derrotas')}
         </div>
         <div ${rc(r.rachaSinGanarFin, 'record-card-extra')} ${clickSinGanar}>${star(r.rachaSinGanarFin)}
           <div class="record-card-label">📉 Racha más larga sin ganar</div>
-          ${fmtRacha(r.rachaSinGanarMax, r.rachaSinGanarIni, r.rachaSinGanarFin, !!r.rachaSinGanarMax, 'var(--rojo)', r.rachaSinGanarAct)}
+          ${fmtRacha(r.rachaSinGanarMax, r.rachaSinGanarIni, r.rachaSinGanarFin, !!r.rachaSinGanarMax, 'var(--rojo)', r.rachaSinGanarAct, 'singanar')}
         </div>
         <div ${rc(r.rachaMarcandoFin, 'record-card-extra')} ${clickMarcando}>${star(r.rachaMarcandoFin)}
           <div class="record-card-label">⚽ Partidos seguidos marcando</div>
-          ${fmtRacha(r.rachaMarcandoMax, r.rachaMarcandoIni, r.rachaMarcandoFin, !!r.rachaMarcandoMax, 'var(--verde)', r.rachaMarcandoAct)}
+          ${fmtRacha(r.rachaMarcandoMax, r.rachaMarcandoIni, r.rachaMarcandoFin, !!r.rachaMarcandoMax, 'var(--verde)', r.rachaMarcandoAct, 'marcando')}
         </div>
         <div ${rc(r.rachaVallaFin, 'record-card-extra')} ${clickValla}>${star(r.rachaVallaFin)}
           <div class="record-card-label">🧤 Partidos seguidos sin recibir goles</div>
-          ${fmtRacha(r.rachaVallaMax, r.rachaVallaIni, r.rachaVallaFin, !!r.rachaVallaMax, 'var(--celeste)', r.rachaVallaAct)}
+          ${fmtRacha(r.rachaVallaMax, r.rachaVallaIni, r.rachaVallaFin, !!r.rachaVallaMax, 'var(--celeste)', r.rachaVallaAct, 'valla')}
         </div>
       </div>
       <button class="records-arrow records-arrow-right" onclick="scrollRecords(1)" aria-label="Ver más récords">›</button>
@@ -5191,7 +5196,8 @@ function toggleRecordsMas() {
 }
 
 // ── MODAL DE RACHA (lista de partidos de una racha) ──
-function abrirModalRacha(tipo) {
+function abrirModalRacha(tipo, vista) {
+  const esActual = vista === 'actual';
   if (!recordsEquipoActual) return;
   const { id, nombre, r } = recordsEquipoActual;
   const CONF = {
@@ -5204,16 +5210,32 @@ function abrirModalRacha(tipo) {
     valla:     { partidos: r.rachaVallaPartidos,     corte: r.corteValla,     titulo: `🧤 Partidos seguidos sin recibir goles de ${nombre}`, vigente: 'sigue sin recibir goles' },
   }[tipo];
   if (!CONF) return;
-  const lista = CONF.partidos;
-  const corte = CONF.corte;
-  if (!lista || !lista.length) return;
+  const listaRecord = CONF.partidos;
+  if (!listaRecord || !listaRecord.length) return;
+  const listaActual = (r.actPartidos && r.actPartidos[tipo]) || [];
+  const lista = esActual ? listaActual : listaRecord;
+  // Racha actual cortada: el último partido jugado es el que la cortó
+  const corte = esActual ? (listaActual.length ? null : r.ultimoPartido) : CONF.corte;
 
-  const ini = fechaCortaGlobal(lista[0].Fecha);
-  const fin = fechaCortaGlobal(lista[lista.length-1].Fecha);
+  document.getElementById('modal-racha-titulo').textContent = CONF.titulo + (esActual ? ' · actual' : '');
+  if (lista.length) {
+    const ini = fechaCortaGlobal(lista[0].Fecha);
+    const fin = fechaCortaGlobal(lista[lista.length-1].Fecha);
+    document.getElementById('modal-racha-subtitulo').textContent =
+      `${lista.length} partido${lista.length>1?'s':''} · ${ini}${fin!==ini?' → '+fin:''}` +
+      (esActual ? ` · Récord: ${listaRecord.length}` : '');
+  } else {
+    document.getElementById('modal-racha-subtitulo').textContent = `Sin racha en curso · Récord: ${listaRecord.length}`;
+  }
 
-  document.getElementById('modal-racha-titulo').textContent = CONF.titulo;
-  document.getElementById('modal-racha-subtitulo').textContent =
-    `${lista.length} partido${lista.length>1?'s':''} · ${ini}${fin!==ini?' → '+fin:''}`;
+  const btnTab = (activo, etiqueta, v) => `<button onclick="abrirModalRacha('${tipo}','${v}')"
+    style="flex:1;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;
+           border:1px solid ${activo?'var(--oro)':'var(--borde)'};
+           background:${activo?'var(--oro)':'var(--fondo-3)'};color:${activo?'#1a1a1a':'var(--texto-2)'};">${etiqueta}</button>`;
+  const tabsHtml = `<div style="display:flex;gap:8px;margin-bottom:14px;">
+    ${btnTab(!esActual, `🏆 Récord (${listaRecord.length})`, 'record')}
+    ${btnTab(esActual, `📍 Racha actual (${listaActual.length})`, 'actual')}
+  </div>`;
 
   const filasHtml = lista.map(p => {
     const rivalId = p.Local_ID === id ? p.Visitante_ID : p.Local_ID;
@@ -5271,7 +5293,10 @@ function abrirModalRacha(tipo) {
       🟢 Racha vigente — ${nombre} ${CONF.vigente} desde el último partido registrado
     </div>`;
 
-  document.getElementById('modal-racha-lista').innerHTML = filasHtml + corteHtml;
+  const vacioHtml = (esActual && !lista.length)
+    ? `<div style="text-align:center;color:var(--texto-3);font-size:13px;padding:6px 0 14px;">Actualmente ${nombre} no tiene una racha en curso.</div>`
+    : '';
+  document.getElementById('modal-racha-lista').innerHTML = tabsHtml + vacioHtml + filasHtml + (corte || !(esActual && !lista.length) ? corteHtml : '');
 
   traerModalAlFrente('modal-racha');
   document.getElementById('modal-racha').classList.add('visible');
