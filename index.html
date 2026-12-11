@@ -2890,6 +2890,7 @@ header::after{animation:none;height:4px;background:var(--azul)}
       <button class="torneo-tab-btn"        id="ftab-goles"       onclick="cambiarFichaTab('goles')">Goles</button>
       <button class="torneo-tab-btn"        id="ftab-disciplina"  onclick="cambiarFichaTab('disciplina')">Disciplina</button>
       <button class="torneo-tab-btn"        id="ftab-temporadas"  onclick="cambiarFichaTab('temporadas')">Temporadas</button>
+      <button class="torneo-tab-btn"        id="ftab-clubes"      onclick="cambiarFichaTab('clubes')">Clubes</button>
     </div>
 
     <!-- Panel PRINCIPAL -->
@@ -2979,6 +2980,13 @@ header::after{animation:none;height:4px;background:var(--azul)}
           <tbody id="ficha-tabla-disciplina"></tbody>
         </table>
       </div>
+    </div>
+
+    <!-- Panel CLUBES: puesto del jugador en el ranking histórico de cada club en el que jugó -->
+    <div id="fpanel-clubes" class="ficha-panel" style="display:none;">
+      <div class="ficha-seccion-titulo">🏟️ Posición en cada club</div>
+      <div style="font-size:12px;color:var(--texto-2);margin:-6px 0 12px 0;">Puesto del jugador en el ranking histórico de cada club, por estadística</div>
+      <div id="ficha-clubes-lista"></div>
     </div>
 
     <!-- Panel TEMPORADAS: evolución año a año -->
@@ -9528,6 +9536,118 @@ function formatearAnios(aniosSet) {
   return grupos.join(', ');
 }
 
+// ── RANKINGS POR CLUB (pestaña "Clubes" de la ficha de jugador) ──
+// Índice (se arma una sola vez, bajo demanda): para cada club, las estadísticas de TODOS los jugadores
+// que pasaron por él (PJ, goles, penales, amarillas, rojas). Sirve para ubicar a un jugador dentro del
+// ranking histórico de cada club. Se cuenta igual que en la ficha: los goles incluyen penales y los
+// goles en contra (EC) no suman como gol del jugador.
+let INDICE_CLUBES_JUGADORES = null;
+let INDICE_CLUBES_JUGADORES_N = -1;
+
+function construirIndiceClubesJugadores() {
+  if (INDICE_CLUBES_JUGADORES && INDICE_CLUBES_JUGADORES_N === partidos.length) return INDICE_CLUBES_JUGADORES;
+  const idx = {}; // equipoId -> { claveJugador -> { pj, goles, penales, amarillas, rojas } }
+  const get = (equipoId, clave) => {
+    if (!idx[equipoId]) idx[equipoId] = {};
+    if (!idx[equipoId][clave]) idx[equipoId][clave] = { pj:0, goles:0, penales:0, amarillas:0, rojas:0 };
+    return idx[equipoId][clave];
+  };
+  const recorrer = (raw, p, fn) => {
+    if (!raw || !raw.trim() || raw.trim().toLowerCase() === 'ninguno') return;
+    raw.split('/').forEach((parte, i) => {
+      const equipoId = i === 0 ? p.Local_ID : p.Visitante_ID;
+      (parte || '').split('-').forEach(entradaRaw => {
+        const entrada = (entradaRaw || '').trim();
+        if (!entrada || entrada.toLowerCase() === 'ninguno') return;
+        const nombreLimpio = limpiarNombre(entrada);
+        if (!nombreLimpio || normalizarNombre(nombreLimpio).length < 2) return;
+        const clave = claveJugador(nombreLimpio, extraerNacionalidad(entrada), extraerDesambiguador(entrada));
+        fn(equipoId, clave, entrada);
+      });
+    });
+  };
+  partidos.forEach(p => {
+    recorrer(p.Jugadores,    p, (eq, k)    => { get(eq, k).pj++; });
+    recorrer(p.Goleadores,   p, (eq, k, e) => {
+      if (/\(EC\)/i.test(e)) return;
+      const r = get(eq, k); r.goles++;
+      if (/\(P\)/i.test(e)) r.penales++;
+    });
+    recorrer(p.Amonestados,  p, (eq, k)    => { get(eq, k).amarillas++; });
+    recorrer(p.Expulsados,   p, (eq, k)    => { get(eq, k).rojas++; });
+  });
+  INDICE_CLUBES_JUGADORES = idx;
+  INDICE_CLUBES_JUGADORES_N = partidos.length;
+  return idx;
+}
+
+// Puesto (competencia estándar: los empatados comparten puesto) de un valor dentro de un club para una estadística
+function puestoEnClub(clubStats, clave, campo) {
+  const mio = clubStats[clave] ? clubStats[clave][campo] : 0;
+  if (!mio) return null; // sin la estadística no hay puesto
+  let mejores = 0, empatados = 0, total = 0;
+  for (const k in clubStats) {
+    const v = clubStats[k][campo];
+    if (v > 0) total++;
+    if (k === clave) continue;
+    if (v > mio) mejores++;
+    else if (v === mio) empatados++;
+  }
+  return { puesto: mejores + 1, total, empatados, valor: mio };
+}
+
+function renderFichaClubes(porEquipo, clave, esArquero) {
+  const cont = document.getElementById('ficha-clubes-lista');
+  if (!cont) return;
+  const idx = construirIndiceClubesJugadores();
+  const STATS = [
+    ['pj',        'PJ',        'var(--texto-1)'],
+    ['goles',     '⚽ Goles',  'var(--celeste)'],
+    ['penales',   '🅿️ Pen.',  'var(--amarillo)'],
+    ['amarillas', '🟨 Amar.',  'var(--amarillo)'],
+    ['rojas',     '🟥 Rojas',  'var(--rojo)'],
+  ];
+  const MEDALLA = { 1:['🥇','#FBBF24'], 2:['🥈','#CBD5E1'], 3:['🥉','#D08A4E'] };
+  const clubes = Object.keys(porEquipo).sort((a, b) => {
+    const maxA = porEquipo[a].anios.size ? Math.max(...porEquipo[a].anios) : -Infinity;
+    const maxB = porEquipo[b].anios.size ? Math.max(...porEquipo[b].anios) : -Infinity;
+    return maxB - maxA;
+  });
+  if (!clubes.length) { cont.innerHTML = '<div style="color:var(--texto-3);font-size:13px;">Sin clubes registrados.</div>'; return; }
+
+  cont.innerHTML = clubes.map(eid => {
+    const nm = equipos[eid] || eid;
+    const esc = ESCUDOS[nm] ? `<img src="${ESCUDOS[nm]}" style="width:22px;height:22px;object-fit:contain;" onerror="this.style.display='none'">` : '';
+    const clubStats = idx[eid] || {};
+    const anios = porEquipo[eid].anios.size ? formatearAnios(porEquipo[eid].anios) : '';
+    const cajas = STATS.map(([campo, label, color]) => {
+      const r = puestoEnClub(clubStats, clave, campo);
+      const valor = r ? r.valor : 0;
+      let puestoHtml = '<div style="font-size:11px;color:var(--texto-3);margin-top:4px;">—</div>';
+      if (r) {
+        const med = MEDALLA[r.puesto];
+        const colorP = med ? med[1] : (r.puesto <= 10 ? 'var(--texto-1)' : 'var(--texto-2)');
+        const emp = r.empatados > 0 ? `<span title="Empatado con ${r.empatados} jugador${r.empatados>1?'es':''}" style="font-weight:400;">=</span>` : '';
+        puestoHtml = `<div style="font-size:12px;font-weight:700;color:${colorP};margin-top:4px;">${med ? med[0] + ' ' : ''}#${r.puesto}${emp}</div>
+          <div style="font-size:9px;color:var(--texto-3);">de ${r.total}</div>`;
+      }
+      return `<div style="background:var(--fondo-3);border:1px solid var(--borde);border-radius:10px;padding:10px 6px;text-align:center;">
+        <div style="font-family:var(--fuente-titulo);font-size:22px;line-height:1;color:${valor ? color : 'var(--texto-3)'};">${valor}</div>
+        <div style="font-size:9px;letter-spacing:0.5px;color:var(--texto-3);margin-top:3px;text-transform:uppercase;">${label}</div>
+        ${puestoHtml}
+      </div>`;
+    }).join('');
+    return `<div style="border:1px solid var(--borde);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--fondo-2, transparent);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+        ${esc}
+        <div style="font-size:14px;font-weight:600;">${nm}</div>
+        <div style="font-size:11px;color:var(--texto-3);margin-left:auto;">${anios}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;">${cajas}</div>
+    </div>`;
+  }).join('');
+}
+
 function verFichaJugador(nombre, nacionalidadBuscada, desambiguadorBuscado) {
   // Use normalized name to merge duplicates
   const nombreNorm = normalizarNombre(nombre);
@@ -9839,6 +9959,8 @@ function verFichaJugador(nombre, nacionalidadBuscada, desambiguadorBuscado) {
   const numeroPartidoCarrera = {};
   todosPartidosCarrera.forEach((x, idx) => { numeroPartidoCarrera[x.id] = idx + 1; });
   const debutCarreraPartidoId = todosPartidosCarrera.length ? todosPartidosCarrera[0].id : null;
+
+  renderFichaClubes(porEquipo, claveJugador(nombre, nacionalidad || nacionalidadBuscada || null, desambiguadorBuscado || null), esArquero);
 
   const thGolesEq = document.getElementById('fte-th-goles-eq');
   if (thGolesEq) { thGolesEq.textContent = esArquero ? '🥅' : '⚽'; thGolesEq.title = esArquero ? 'Goles recibidos' : 'Goles convertidos'; }
