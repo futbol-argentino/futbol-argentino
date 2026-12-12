@@ -1926,6 +1926,7 @@ header::after{animation:none;height:4px;background:var(--azul)}
     <div style="display:flex;gap:8px;margin-bottom:16px;">
       <button id="estab-tab-jugadores" class="estab-btn activo" aria-pressed="true" onclick="cambiarEstadisticasSubTab('jugadores')">👤 Jugadores</button>
       <button id="estab-tab-equipos" class="estab-btn" aria-pressed="false" onclick="cambiarEstadisticasSubTab('equipos')">🛡️ Equipos</button>
+      <button id="estab-tab-records" class="estab-btn" aria-pressed="false" onclick="cambiarEstadisticasSubTab('records')">🏅 Récords de equipos</button>
       <button id="estab-tab-novedades" class="estab-btn" aria-pressed="false" onclick="cambiarEstadisticasSubTab('novedades')">📰 Novedades</button>
     </div>
 
@@ -2206,6 +2207,23 @@ header::after{animation:none;height:4px;background:var(--azul)}
 
     <!-- VISTA DE ESTADÍSTICAS DE EQUIPOS -->
     <div id="stats-vista-novedades" style="display:none;"></div>
+
+    <!-- VISTA DE RÉCORDS DE EQUIPOS (tablas de posiciones de rachas) -->
+    <div id="stats-vista-records" style="display:none;">
+      <div class="filtros-panel" style="margin-bottom:20px;">
+        <div class="filtros-titulo">Filtros</div>
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="filtro-grupo" style="flex:1;min-width:220px;">
+            <label class="filtro-label">División</label>
+            <select id="stats-rec-filtro-division" class="filtro-select" onchange="renderRecordsEquiposStats()">
+              <option value="">Todas las divisiones</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--texto-3);margin-top:10px;">Con una división elegida, las rachas se calculan solo con los partidos de esa división. Tocá una fila para ver los partidos de la racha, o el número de “Actual” para ver cómo va la racha en curso.</div>
+      </div>
+      <div id="stats-records-container"></div>
+    </div>
 
     <div id="stats-vista-equipos" style="display:none;">
       <div class="filtros-panel" style="margin-bottom:20px;">
@@ -8213,7 +8231,7 @@ function moverBusquedaStats(delta) {
 
 // ── ESTADÍSTICAS DE EQUIPOS (sub-tab "Equipos" dentro de la pestaña Estadísticas) ──
 function cambiarEstadisticasSubTab(tab) {
-  const vistas = { jugadores: 'stats-vista-jugadores', equipos: 'stats-vista-equipos', novedades: 'stats-vista-novedades' };
+  const vistas = { jugadores: 'stats-vista-jugadores', equipos: 'stats-vista-equipos', records: 'stats-vista-records', novedades: 'stats-vista-novedades' };
   Object.keys(vistas).forEach(k => {
     const b = document.getElementById('estab-tab-' + k);
     if (b) {
@@ -8227,9 +8245,153 @@ function cambiarEstadisticasSubTab(tab) {
   if (tab === 'equipos') {
     llenarFiltroDivisionEquiposStats();
     renderEstadisticasEquipos();
+  } else if (tab === 'records') {
+    llenarFiltroDivisionRecordsStats();
+    renderRecordsEquiposStats();
   } else if (tab === 'novedades') {
     renderNovedadesActualizacion();
   }
+}
+
+// ── RÉCORDS DE EQUIPOS (Estadísticas > Récords de equipos) ──
+// Tablas de posiciones de los récords de rachas de todos los equipos. Usa calcularRecordsEquipo (la misma
+// función que la ficha del equipo), así los números coinciden con los de "Récords del Equipo".
+const RECST_CONFIG = {
+  invicta:   { titulo:'🔥 Racha Invicta Más Larga',            col:'Partidos', color:'var(--amarillo)', max:'rachaInvictaMax',   ini:'rachaInvictaIni',   fin:'rachaInvictaFin',   act:'rachaInvictaAct',   corte:'corteInvicta' },
+  victorias: { titulo:'✅ Racha de Victorias',                 col:'Partidos', color:'var(--verde)',    max:'rachaVictMax',      ini:'rachaVictIni',      fin:'rachaVictFin',      act:'rachaVictAct',      corte:'corteVictorias' },
+  empates:   { titulo:'🤝 Racha de Empates',                   col:'Partidos', color:'var(--amarillo)', max:'rachaEmpatesMax',   ini:'rachaEmpatesIni',   fin:'rachaEmpatesFin',   act:'rachaEmpatesAct',   corte:'corteEmpates' },
+  derrotas:  { titulo:'❌ Racha de Derrotas',                  col:'Partidos', color:'var(--rojo)',     max:'rachaDerrotasMax',  ini:'rachaDerrotasIni',  fin:'rachaDerrotasFin',  act:'rachaDerrotasAct',  corte:'corteDerrotas' },
+  singanar:  { titulo:'📉 Racha Más Larga Sin Ganar',          col:'Partidos', color:'var(--rojo)',     max:'rachaSinGanarMax',  ini:'rachaSinGanarIni',  fin:'rachaSinGanarFin',  act:'rachaSinGanarAct',  corte:'corteSinGanar' },
+  marcando:  { titulo:'🎯 Partidos Seguidos Marcando',         col:'Partidos', color:'var(--verde)',    max:'rachaMarcandoMax',  ini:'rachaMarcandoIni',  fin:'rachaMarcandoFin',  act:'rachaMarcandoAct',  corte:'corteMarcando' },
+  valla:     { titulo:'🧤 Partidos Seguidos Sin Recibir Goles', col:'Partidos', color:'var(--celeste)',  max:'rachaVallaMax',     ini:'rachaVallaIni',     fin:'rachaVallaFin',     act:'rachaVallaAct',     corte:'corteValla' },
+};
+let datosRecStats = { key:'', listas:{}, grupos:{} };
+let paginasRec = { invicta:1, victorias:1, empates:1, derrotas:1, singanar:1, marcando:1, valla:1 };
+
+function llenarFiltroDivisionRecordsStats() {
+  const sel = document.getElementById('stats-rec-filtro-division');
+  if (!sel || sel.dataset.cargado) return;
+  opcionesDivisionStats().forEach(({ valor, texto }) => {
+    const opt = document.createElement('option');
+    opt.value = valor; opt.textContent = texto;
+    sel.appendChild(opt);
+  });
+  sel.dataset.cargado = '1';
+}
+
+function calcularRecordsEquiposStats(filtro) {
+  const divisionPorTemporada = {};
+  temporadasArr.forEach(t => { divisionPorTemporada[t.ID_Temporada] = _claveFiltroDivStats(t); });
+  const extintos = new Set(equiposArr.filter(e => e.Division === 'Extintos').map(e => String(e.ID_Equipo)));
+
+  // Partidos jugados de cada equipo (con división elegida: solo los de esa división PARA ese equipo)
+  const grupos = {};
+  partidos.forEach(p => {
+    if (!esPartidoJugado(p)) return;
+    [p.Local_ID, p.Visitante_ID].forEach(id => {
+      if (!id || extintos.has(String(id))) return;
+      if (filtro && divisionPorTemporada[idTemporadaPropia(p, id)] !== filtro) return;
+      (grupos[id] = grupos[id] || []).push(p);
+    });
+  });
+
+  const filas = {};
+  Object.keys(RECST_CONFIG).forEach(k => { filas[k] = []; });
+  Object.entries(grupos).forEach(([id, pe]) => {
+    const r = calcularRecordsEquipo(id, pe);
+    Object.entries(RECST_CONFIG).forEach(([k, cfg]) => {
+      const max = r[cfg.max];
+      if (!max) return;
+      filas[k].push({
+        id, max, ini: r[cfg.ini] ? r[cfg.ini].Fecha : '', fin: r[cfg.fin] ? r[cfg.fin].Fecha : '',
+        act: r[cfg.act] || 0, enCurso: !r[cfg.corte], pj: pe.length,
+        isoIni: normalizarFechaISO(r[cfg.ini] ? r[cfg.ini].Fecha : '') || '',
+      });
+    });
+  });
+  // Orden: mayor récord primero; en empates, el que lo logró antes; luego por nombre
+  Object.values(filas).forEach(arr => arr.sort((a, b) =>
+    b.max - a.max || a.isoIni.localeCompare(b.isoIni) || (equipos[a.id] || '').localeCompare(equipos[b.id] || '', 'es')));
+  // Puesto de competencia: los empatados en el valor comparten puesto (1, 2, 2, 4...)
+  Object.values(filas).forEach(arr => arr.forEach((f, i) => { f.pos = (i > 0 && arr[i-1].max === f.max) ? arr[i-1].pos : i + 1; }));
+  return { listas: filas, grupos };
+}
+
+function renderRecordsEquiposStats() {
+  const cont = document.getElementById('stats-records-container');
+  if (!cont) return;
+  if (!partidos.length) { cont.innerHTML = '<div class="nov-vacio" style="padding:24px;">Cargando datos…</div>'; return; }
+  const filtro = document.getElementById('stats-rec-filtro-division')?.value || '';
+  const key = partidos.length + '|' + filtro;
+  if (datosRecStats.key !== key) {
+    const r = calcularRecordsEquiposStats(filtro);
+    datosRecStats = { key, listas: r.listas, grupos: r.grupos };
+    Object.keys(paginasRec).forEach(k => paginasRec[k] = 1);
+  }
+  if (!Object.values(datosRecStats.listas).some(a => a.length)) {
+    cont.innerHTML = '<div style="background:var(--fondo-2);border:1px solid var(--borde);border-radius:14px;text-align:center;padding:40px;color:var(--texto-3);">Sin datos de partidos para esta división.</div>';
+    return;
+  }
+  cont.innerHTML = Object.entries(RECST_CONFIG).map(([k, cfg]) => `
+    <div class="tabla-wrapper" style="margin-bottom:16px;">
+      <div class="tabla-header"><div class="tabla-titulo">${cfg.titulo}</div><div class="tabla-count" id="recst-count-${k}"></div></div>
+      <div class="tabla-scroll scroll-forzado"><table style="width:100%;border-collapse:collapse;min-width:420px;">
+        <thead><tr><th style="width:36px;">#</th><th>Equipo</th><th style="text-align:center;width:80px;">${cfg.col}</th><th>Período</th><th style="text-align:center;width:70px;">Actual</th></tr></thead>
+        <tbody id="recst-body-${k}"></tbody>
+      </table></div>
+      <div class="paginacion" id="recst-pag-${k}"></div>
+    </div>`).join('');
+  Object.keys(RECST_CONFIG).forEach(renderTablaRecordEquipo);
+}
+
+function renderTablaRecordEquipo(key) {
+  const cfg = RECST_CONFIG[key];
+  const datos = datosRecStats.listas[key] || [];
+  const pag = paginasRec[key];
+  const total = datos.length;
+  const totalPags = Math.ceil(total / POR_PAG_EQ) || 1;
+  const inicio = (pag - 1) * POR_PAG_EQ;
+
+  const filas = datos.slice(inicio, inicio + POR_PAG_EQ).map(f => {
+    const nombre = equipos[f.id] || f.id;
+    const esc = ESCUDOS[nombre] ? `<img src="${ESCUDOS[nombre]}" style="width:18px;height:18px;object-fit:contain;" onerror="this.style.display='none'">` : '';
+    const ini = fechaCortaGlobal(f.ini), fin = fechaCortaGlobal(f.fin);
+    const periodo = ini === fin ? ini : `${ini} → ${fin}`;
+    const enCurso = f.enCurso ? ' <span class="nov-tag" style="background:var(--verde);color:#0a0a23;font-size:9px;">en curso</span>' : '';
+    return `<tr style="cursor:pointer;" title="Ver los partidos de la racha" onclick="abrirRecordEquipoStats('${f.id}','${key}','record')">
+      <td style="padding:8px 12px;color:var(--texto-3);font-size:13px;width:36px;">${f.pos}</td>
+      <td style="padding:8px 12px;"><div style="display:flex;align-items:center;gap:8px;">${esc}<span style="font-size:13px;font-weight:600;" title="Ir al equipo" onclick="event.stopPropagation();verDetalleEquipo('${f.id}')">${nombre}</span></div></td>
+      <td style="text-align:center;font-family:var(--fuente-titulo);font-size:18px;color:${cfg.color};">${f.max}</td>
+      <td style="padding:8px 12px;font-size:12px;color:var(--texto-3);white-space:nowrap;">${periodo}${enCurso}</td>
+      <td style="text-align:center;font-size:12px;color:${f.act > 0 ? 'var(--texto-1)' : 'var(--texto-3)'};"><span style="cursor:pointer;text-decoration:underline dotted;" title="Ver la racha actual" onclick="event.stopPropagation();abrirRecordEquipoStats('${f.id}','${key}','actual')">${f.act}</span></td>
+    </tr>`;
+  }).join('');
+
+  const bodyEl = document.getElementById('recst-body-' + key);
+  if (bodyEl) bodyEl.innerHTML = filas || `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--texto-3);">Sin datos</td></tr>`;
+  const countEl = document.getElementById('recst-count-' + key);
+  if (countEl) countEl.textContent = total + ' equipos';
+  const pagEl = document.getElementById('recst-pag-' + key);
+  if (pagEl) {
+    if (totalPags <= 1) { pagEl.innerHTML = ''; return; }
+    pagEl.innerHTML = `
+      <button class="pag-btn" onclick="cambiarPaginaRecordEquipo(${pag-1},'${key}')" ${pag===1?'disabled':''}>← Anterior</button>
+      <span class="pag-info">Página ${pag} de ${totalPags}</span>
+      <button class="pag-btn" onclick="cambiarPaginaRecordEquipo(${pag+1},'${key}')" ${pag===totalPags?'disabled':''}>Siguiente →</button>`;
+  }
+}
+
+function cambiarPaginaRecordEquipo(pag, key) {
+  paginasRec[key] = pag;
+  renderTablaRecordEquipo(key);
+}
+
+// Abre el modal de partidos de la racha (el mismo de la ficha del equipo) para el equipo tocado
+function abrirRecordEquipoStats(id, tipo, vista) {
+  const pe = datosRecStats.grupos[id];
+  if (!pe) return;
+  recordsEquipoActual = { id, nombre: equipos[id] || id, r: calcularRecordsEquipo(id, pe) };
+  abrirModalRacha(tipo, vista);
 }
 
 // ── NOVEDADES DE LA ACTUALIZACIÓN (Estadísticas > Novedades) ──
