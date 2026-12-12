@@ -1638,6 +1638,12 @@ header::after{animation:none;height:4px;background:var(--azul)}
             <option value="">Todas las competiciones</option>
           </select>
         </div>
+        <div class="filtro-grupo" id="filtro-matamata-grupo" style="display:none;">
+          <label class="filtro-label">Tipo de partido</label>
+          <select id="filtro-matamata" class="filtro-select" onchange="filtrar()">
+            <option value="">Todos los partidos</option>
+          </select>
+        </div>
         <button class="btn-limpiar" onclick="limpiarFiltros()">✕ Limpiar</button>
       </div>
     </div>
@@ -1867,6 +1873,9 @@ header::after{animation:none;height:4px;background:var(--azul)}
         </select>
         <select id="detalle-filtro-competicion" onchange="filtrarDetalle()" style="display:none;">
           <option value="">Todas las competiciones</option>
+        </select>
+        <select id="detalle-filtro-matamata" onchange="filtrarDetalle()" style="display:none;">
+          <option value="">Todos los partidos</option>
         </select>
       </div>
 
@@ -4739,7 +4748,7 @@ function actualizarUIFechaNav() {
 
 // ── BUSCADOR ──
 function limpiarFiltros() {
-  ['filtro-equipo','filtro-equipo2','filtro-resultado','filtro-competicion','filtro-equipo-input','filtro-equipo2-input'].forEach(id => {
+  ['filtro-equipo','filtro-equipo2','filtro-resultado','filtro-competicion','filtro-matamata','filtro-equipo-input','filtro-equipo2-input'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -4752,6 +4761,8 @@ function filtrar() {
   const res = document.getElementById('filtro-resultado').value;
   // Filtro por competición (solo cuando hay dos equipos elegidos)
   const compKey = h2hPrepararSelect('buscador', eq1, eq2);
+  // Filtro "solo mata-mata" (solo cuando hay dos equipos elegidos)
+  const soloMM = h2hPrepararMataMata('buscador', eq1, eq2);
 
   let filtrados = partidos.filter(p => {
     const okEq1 = !eq1 || p.Local_ID === eq1 || p.Visitante_ID === eq1;
@@ -4763,7 +4774,8 @@ function filtrar() {
     if (res === 'visitante') okRes = parseInt(p.Goles_Visitante) > parseInt(p.Goles_Local);
     if (res === 'empate') okRes = esPartidoJugado(p) && p.Goles_Local === p.Goles_Visitante;
     const okComp = !compKey || _compInfoPartido(p).key === compKey;
-    return okEq1 && okEq2 && okRes && okComp;
+    const okMM = !soloMM || esMataMata(p);
+    return okEq1 && okEq2 && okRes && okComp && okMM;
   });
 
   const tbody = document.getElementById('tabla-partidos');
@@ -4786,7 +4798,7 @@ function filtrar() {
     const n1 = equipos[eq1], n2 = equipos[eq2];
     const pe = partidos.filter(p =>
       esPartidoJugado(p) && ((p.Local_ID===eq1 && p.Visitante_ID===eq2)||(p.Local_ID===eq2 && p.Visitante_ID===eq1)) &&
-      (!compKey || _compInfoPartido(p).key === compKey));
+      (!compKey || _compInfoPartido(p).key === compKey) && (!soloMM || esMataMata(p)));
     const pj = pe.length;
     const g1 = pe.filter(p=>esDefinicionDecisiva(p.Tipo_Definicion)&&p.ID_Ganador===eq1).length;
     const g2 = pe.filter(p=>esDefinicionDecisiva(p.Tipo_Definicion)&&p.ID_Ganador===eq2).length;
@@ -4795,7 +4807,7 @@ function filtrar() {
     const gf2 = pe.reduce((a,p)=>a+(p.Local_ID===eq2?parseInt(p.Goles_Local)||0:parseInt(p.Goles_Visitante)||0),0);
     document.getElementById('stats-enfrentamiento').classList.add('visible');
     document.getElementById('stats-equipo').classList.remove('visible');
-    document.getElementById('enf-titulo').textContent = n1+' vs '+n2 + (compKey ? ' · ' + _h2hNombreComp('buscador') : '');
+    document.getElementById('enf-titulo').textContent = n1+' vs '+n2 + (compKey ? ' · ' + _h2hNombreComp('buscador') : '') + (soloMM ? ' · Mata-mata' : '');
     document.getElementById('enf-pj').textContent = pj;
     const short = n => n.length > 10 ? n.slice(0,10)+'.' : n;
     document.getElementById('enf-g1').textContent = g1; document.getElementById('enf-g1-nombre').textContent = short(n1);
@@ -5448,11 +5460,14 @@ function filtrarDetalle() {
 
   // Filtro por competición (solo cuando hay un rival elegido)
   const compKey = h2hPrepararSelect('equipo', id, rival || '');
+  // Filtro "solo mata-mata" (solo cuando hay un rival elegido)
+  const soloMM = h2hPrepararMataMata('equipo', id, rival || '');
 
   if (rival) {
     lista = lista.filter(p =>
       (p.Local_ID===id&&p.Visitante_ID===rival)||(p.Local_ID===rival&&p.Visitante_ID===id));
     if (compKey) lista = lista.filter(p => _compInfoPartido(p).key === compKey);
+    if (soloMM) lista = lista.filter(esMataMata);
   }
 
   if (res === 'victoria') lista = lista.filter(p=>esPartidoJugado(p)&&esDefinicionDecisiva(p.Tipo_Definicion)&&p.ID_Ganador===id);
@@ -5467,7 +5482,7 @@ function filtrarDetalle() {
     const lisAll = partidos.filter(p =>
       esPartidoJugado(p) &&
       ((p.Local_ID===id&&p.Visitante_ID===rival)||(p.Local_ID===rival&&p.Visitante_ID===id)) &&
-      (!compKey || _compInfoPartido(p).key === compKey));
+      (!compKey || _compInfoPartido(p).key === compKey) && (!soloMM || esMataMata(p)));
     const pj = lisAll.length;
     let pg=0, pe=0, pp=0, gf=0, gc=0;
     lisAll.forEach(p => {
@@ -5489,7 +5504,7 @@ function filtrarDetalle() {
         <div style="display:flex;align-items:center;gap:10px;">${escRival}
           <div>
             <div class="stats-card-nombre">${nombre} vs ${nombreRival}</div>
-            <div class="stats-card-sub">Historial de enfrentamientos${compKey ? ' · ' + _h2hNombreComp('equipo') : ''}</div>
+            <div class="stats-card-sub">Historial de enfrentamientos${compKey ? ' · ' + _h2hNombreComp('equipo') : ''}${soloMM ? ' · Solo mata-mata' : ''}</div>
           </div>
         </div>
       </div>
@@ -17046,6 +17061,38 @@ function _h2hAgrupar(jugados, eq1, eq2) {
   };
 }
 
+// ── Filtro "Solo mata-mata" del historial entre dos equipos (Buscador y Equipos) ──
+// Tipo_Definicion del CSV: 0 = partido normal; 1, 2, 3 y 4 = mata-mata (1 = definido por penales, 2 = mata-mata,
+// 3 = mata-mata en cancha neutral, 4 = mata-mata en cancha neutral definido por penales).
+function esMataMata(p) {
+  return ['1', '2', '3', '4'].includes(String(p.Tipo_Definicion == null ? '' : p.Tipo_Definicion).trim());
+}
+const _MM_SEL = {
+  buscador: { sel: 'filtro-matamata',         grupo: 'filtro-matamata-grupo' },
+  equipo:   { sel: 'detalle-filtro-matamata', grupo: 'detalle-filtro-matamata' }
+};
+const _mmPar = {};
+// Prepara el desplegable (con la cantidad de mata-mata entre ambos) y devuelve true si está elegido "Solo mata-mata".
+// Solo aparece cuando hay dos equipos elegidos y se enfrentaron alguna vez en un mata-mata.
+function h2hPrepararMataMata(ctx, eq1, eq2) {
+  const cfg = _MM_SEL[ctx];
+  const sel = document.getElementById(cfg.sel);
+  const grp = document.getElementById(cfg.grupo);
+  if (!sel) return false;
+  if (!eq1 || !eq2) { sel.value = ''; _mmPar[ctx] = ''; if (grp) grp.style.display = 'none'; return false; }
+  const parKey = [eq1, eq2].sort().join('|');
+  const previo = (_mmPar[ctx] === parKey) ? sel.value : '';   // si cambió el cruce, se reinicia el filtro
+  const n = partidos.filter(p => esPartidoJugado(p) && esMataMata(p) &&
+    ((p.Local_ID === eq1 && p.Visitante_ID === eq2) || (p.Local_ID === eq2 && p.Visitante_ID === eq1))).length;
+  sel.innerHTML = `<option value="">Todos los partidos</option><option value="mm">Solo mata-mata (${n})</option>`;
+  sel.value = previo;
+  if (sel.value !== previo) sel.value = '';
+  _mmPar[ctx] = parKey;
+  if (grp) grp.style.display = n ? '' : 'none';
+  if (!n) sel.value = '';
+  return sel.value === 'mm';
+}
+
 // Selects de "Competición" (Buscador y Equipos): se llenan con las competiciones en las que se enfrentaron.
 const _H2H_SEL = {
   buscador: { sel: 'filtro-competicion', grupo: 'filtro-competicion-grupo' },
@@ -17145,9 +17192,12 @@ function renderH2H(eq1, eq2, contenedorId) {
 
   const ctxH2H = contenedorId === 'h2h-panel-buscador' ? 'buscador' : 'equipo';
   const selComp = document.getElementById(_H2H_SEL[ctxH2H].sel);
+  const selMM = document.getElementById(_MM_SEL[ctxH2H].sel);
+  const soloMMH2H = !!(selMM && selMM.value === 'mm');
   const todosSinFiltro = partidos.filter(p =>
-    (p.Local_ID===eq1 && p.Visitante_ID===eq2) ||
-    (p.Local_ID===eq2 && p.Visitante_ID===eq1)
+    ((p.Local_ID===eq1 && p.Visitante_ID===eq2) ||
+    (p.Local_ID===eq2 && p.Visitante_ID===eq1)) &&
+    (!soloMMH2H || esMataMata(p))
   );
   const jugadosTodos = todosSinFiltro.filter(p => esPartidoJugado(p));
   if (!jugadosTodos.length) { el.style.display='none'; return; }
