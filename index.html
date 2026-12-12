@@ -8359,10 +8359,19 @@ function calcularNovedadesActualizacion() {
     .sort((x, y) => x.localeCompare(y, 'es'));
   const debuts = { jugadores: debutJug.length, goleadores: debutGoleadores, equipos: debutEquipos };
 
+  // ── Torneos agregados / modificados en esta actualización ──
+  // Agregado = no tenía ningún partido jugado antes y ahora sí; modificado = ya tenía partidos y sumó nuevos.
+  const contPorTorneo = lista => { const c = {}; lista.forEach(p => { if (temporadas[p.ID_Temporada]) c[p.ID_Temporada] = (c[p.ID_Temporada] || 0) + 1; }); return c; };
+  const cAntes = contPorTorneo(antesL), cNuevos = contPorTorneo(nuevosL);
+  const torneosAct = Object.keys(cNuevos).map(id => ({
+    id, nombre: temporadas[id], nuevos: cNuevos[id], antes: cAntes[id] || 0, total: (cAntes[id] || 0) + cNuevos[id],
+    agregado: !cAntes[id],
+  })).sort((x, y) => y.nuevos - x.nuevos || x.nombre.localeCompare(y.nombre, 'es'));
+
   const eq = _novEquiposActualizacion(antesL, jugados, nuevosL);
   let rec = null;
   try { rec = _novRecordsEquipos(antesL, jugados, nuevosL); } catch (e) { console.error('Récords de equipos:', e); }
-  return { vacio: false, resumen, goleadores, hitos, debuts, eq, rec };
+  return { vacio: false, resumen, goleadores, hitos, debuts, eq, rec, torneosAct };
 }
 
 
@@ -8916,7 +8925,13 @@ function textoNovedadesActualizacion(nov) {
   const L = [];
   L.push('📰 NOVEDADES DE LA ACTUALIZACIÓN — BDFA');
   L.push(`${r.partidos} ${_novPlural(r.partidos, 'partido nuevo', 'partidos nuevos')}${r.desde ? ` (${_novFechaRango(r)})` : ''} · ${r.goles} goles · ${r.amarillas} amarillas · ${r.rojas} rojas`);
-  if (r.torneos.length) L.push('Torneos: ' + lim(r.torneos, t => t));
+  if (nov.torneosAct && nov.torneosAct.length) {
+    const ag = nov.torneosAct.filter(t => t.agregado), mo = nov.torneosAct.filter(t => !t.agregado);
+    L.push('');
+    L.push('🏆 TORNEOS');
+    if (ag.length) L.push('• Agregados: ' + lim(ag, t => `${t.nombre} (${t.nuevos} ${_novPlural(t.nuevos, 'partido', 'partidos')})`));
+    if (mo.length) L.push('• Modificados: ' + lim(mo, t => `${t.nombre} (+${t.nuevos}, total ${t.total})`));
+  } else if (r.torneos.length) L.push('Torneos: ' + lim(r.torneos, t => t));
   L.push('');
   L.push('⚽ GOLEADORES HISTÓRICOS');
   if (g.lider.length) {
@@ -9129,7 +9144,21 @@ function renderNovedadesActualizacion() {
     </div>`;
   const recNov = nov.rec ? _novRecordsHTML(nov.rec) : '';
   const clasNov = (q.clasicosJug && q.clasicosJug.length) ? `<div class="nov-card" style="margin-top:16px;"><h3>⚔️ Clásicos de la actualización</h3><ul class="nov-lista">${q.clasicosJug.map(x => `<li style="cursor:pointer" onclick="abrirClasicoPorEquipos('${x.c.idA}','${x.c.idB}')"><b>${_novEsc(x.c.nombre || 'Clásico')}</b> <span>${_novEsc(equipos[x.p.Local_ID])}</span> <span class="nov-tag">${x.p.Goles_Local} - ${x.p.Goles_Visitante}</span> <span>${_novEsc(equipos[x.p.Visitante_ID])}</span></li>`).join('')}</ul></div>` : '';
-  cont.innerHTML = resumenHTML + `<div class="nov-grid">${goleadoresHTML}${hitosHTML}${debutsHTML}</div>`
+  // Torneos agregados / modificados en la actualización
+  const tAct = nov.torneosAct || [];
+  const tAgr = tAct.filter(t => t.agregado), tMod = tAct.filter(t => !t.agregado);
+  const gridTorneos = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:24px;';
+  const filaTorneo = t => `<li>${_novEsc(t.nombre)} <span class="nov-tag"${t.agregado ? ' style="background:var(--verde);color:#0a0a23;"' : ''}>${t.agregado ? '' : '+'}${t.nuevos} ${_novPlural(t.nuevos, 'partido', 'partidos')}</span>${t.agregado ? '' : `<span class="nov-sub">antes ${t.antes} · ahora ${t.total}</span>`}</li>`;
+  const torneosHTML = tAct.length ? `
+    <div class="nov-card" style="margin-top:16px;">
+      <h3>🏆 Torneos de la actualización</h3>
+      <div class="nov-sub" style="margin-bottom:6px;">🆕 Agregados (${tAgr.length})</div>
+      ${tAgr.length ? `<ul class="nov-lista" style="${gridTorneos}">${tAgr.map(filaTorneo).join('')}</ul>` : vacio('Ningún torneo nuevo.')}
+      <div class="nov-sub" style="margin:12px 0 6px;">✏️ Modificados (${tMod.length})</div>
+      ${tMod.length ? `<ul class="nov-lista" style="${gridTorneos}">${tMod.map(filaTorneo).join('')}</ul>` : vacio('Ningún torneo existente sumó partidos.')}
+    </div>` : '';
+
+  cont.innerHTML = resumenHTML + torneosHTML + `<div class="nov-grid" style="margin-top:16px;">${goleadoresHTML}${hitosHTML}${debutsHTML}</div>`
     + `<div class="nov-titulo-seccion">🛡️ Equipos</div><div class="nov-grid nov-grid-2">${eqSumaronHTML}${eqMovHTML}${eqHitosHTML}${eqDestHTML}</div>${clasNov}${recNov}`;
 }
 
