@@ -11848,11 +11848,12 @@ function cambiarTorneoTab(tab) {
 function _normFasePromo(f) { return String(f||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
 const _RX_PROMO_C  = /^promocion con (la )?primera c( ida| vuelta)?$/;
 const _RX_PROMO_PA = /^promocion con (el )?promocional amateur( ida| vuelta)?$/;
-// Promoción Primera B Metropolitana <-> Federal A (ej. "Promocion con Federal A por el Tercer Ascenso")
-const _RX_PROMO_BFA = /^promocion con (el |la )?(federal a|primera b( metropolitana)?)\b/;
-const _RX_PROMO_BFA_ORIG = /^promoci[oó]n con (?:el |la )?(?:federal a|primera b(?: metropolitana)?)\b(.*)$/i;
-const _PAR_PROMO_INTERDIV = { C: 'PA', PA: 'C', B: 'FA', FA: 'B' };
-function esFasePromoInterdiv(f) { const n = _normFasePromo(f); return _RX_PROMO_C.test(n) || _RX_PROMO_PA.test(n) || _RX_PROMO_BFA.test(n); }
+// Cualquier fase "Promocion con ..." (entre dos divisiones/torneos distintos) pertenece a los DOS torneos.
+const _RX_PROMO_ANY = /^promocion con /;
+const _RX_PROMO_ANY_ORIG = /^promoci[oó]n con (?:(?:el|la|los|las)\s+)?(.+?)(\s+por\s.*|\s+(?:ida|vuelta))?\s*$/i;
+// Formato con guion: "Promocion Primera B Nacional-Primera B Metropolitana" (nombra los dos torneos; opcional Ida/Vuelta al final)
+const _RX_PROMO_GUION = /^promocion (?!por\s)([^-–]+?)\s*[-–]\s*(.+?)(\s+(?:ida|vuelta))?\s*$/;
+function esFasePromoInterdiv(f) { const n = _normFasePromo(f); return _RX_PROMO_ANY.test(n) || _RX_PROMO_GUION.test(n); }
 // Fases de promoción que no cuentan para las estadísticas del torneo (las de siempre + las interdivisionales)
 function esFasePromoExcluida(f) { return ['promocion ida','promocion vuelta'].includes(_normFasePromo(f)) || esFasePromoInterdiv(f); }
 // Para un partido de promoción entre categorías, devuelve la temporada "propia" de un equipo: aquella (Primera C o
@@ -11871,22 +11872,39 @@ function _participantesTemporada() {
   _partTempCache = { n: partidos.length, map };
   return map;
 }
+// Torneos \"secundarios\" (no son la división del equipo): no se consideran como torneo propio en una promoción
+function _esTempSecundariaPromo(t) { return /(femenin|reserva|copa|supercopa)/.test(_fmtNorm(t.Competencia)); }
+// Nombre del rival de la promoción (normalizado), ej. \"Promocion con Federal A por el Tercer Ascenso\" -> \"federal a\"
+function _rivalesPromoNorm(fase) {
+  const g = _normFasePromo(fase).match(_RX_PROMO_GUION);
+  if (g && !_RX_PROMO_ANY.test(_normFasePromo(fase))) return [g[1].trim(), g[2].trim()];
+  const m = String(fase || '').match(_RX_PROMO_ANY_ORIG);
+  return m ? [_normFasePromo(m[1])] : [];
+}
+function _tempCoincideNombre(t, nombre) {
+  if (!nombre) return false;
+  const c = _fmtNorm(t.Competencia), d = _normFasePromo(t.Division);
+  if (d === nombre) return true;
+  if (/^(primera nacional|primera b nacional|b nacional)$/.test(nombre)) return /(primera nacional|primera b nacional|\bb nacional\b)/.test(c);
+  if (/^(primera division|liga profesional)$/.test(nombre)) return /(liga profesional|primera division|superliga|copa maradona)/.test(c);
+  if (!new RegExp('\\b' + nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(c)) return false;
+  return !(/nacional/.test(c) && !/nacional/.test(nombre));
+}
+// Para un partido de promoción, devuelve la temporada \"propia\" de un equipo: aquella (del mismo año) en la que ese equipo
+// jugó de verdad. Así cada uno cuenta en SU torneo y no en el contrario. Para cualquier otro partido, su temporada normal.
 function idTemporadaPropia(p, equipoId) {
   if (!esFasePromoInterdiv(p.Fase)) return p.ID_Temporada;
   const part = _participantesTemporada();
   const eq = String(equipoId);
   if (part[p.ID_Temporada] && part[p.ID_Temporada].has(eq)) return p.ID_Temporada;
   const t = temporadasArr.find(x => x.ID_Temporada == p.ID_Temporada);
-  const cat = t ? _catPromoInterdiv(t) : null;
-  if (cat) {
-    const anio = obtenerAnioTemporada(t);
-    const otra = temporadasArr.find(x => x.ID_Temporada != p.ID_Temporada
-      && _catPromoInterdiv(x) === _PAR_PROMO_INTERDIV[cat]
-      && obtenerAnioTemporada(x) === anio
-      && part[x.ID_Temporada] && part[x.ID_Temporada].has(eq));
-    if (otra) return otra.ID_Temporada;
-  }
-  return p.ID_Temporada;
+  if (!t) return p.ID_Temporada;
+  const anio = obtenerAnioTemporada(t);
+  const cands = temporadasArr.filter(x => x.ID_Temporada != p.ID_Temporada && !_esTempSecundariaPromo(x)
+    && obtenerAnioTemporada(x) === anio && part[x.ID_Temporada] && part[x.ID_Temporada].has(eq));
+  if (!cands.length) return p.ID_Temporada;
+  const rivs = _rivalesPromoNorm(p.Fase);
+  return (cands.find(x => rivs.some(r => _tempCoincideNombre(x, r))) || cands[0]).ID_Temporada;
 }
 function _catPromoInterdiv(t) {
   const n = _fmtNorm(t.Competencia);
@@ -11897,34 +11915,41 @@ function _catPromoInterdiv(t) {
   if (/primera b\b/.test(n) && !/(nacional|promocion)/.test(n)) return 'B';
   return null;
 }
-// Partidos a MOSTRAR de un torneo: los suyos + (si es Primera C o Promocional Amateur) los de la promoción entre ambos,
-// con el nombre de fase correspondiente a ese torneo. No modifica el arreglo global `partidos`.
+// Cómo se nombra un torneo dentro de \"Promocion con ...\"
+function _etiquetaTorneoPromo(t) {
+  const cat = _catPromoInterdiv(t);
+  if (cat === 'C') return 'la Primera C';
+  if (cat === 'PA') return 'el Promocional Amateur';
+  if (cat === 'B') return 'Primera B Metropolitana';
+  if (cat === 'FA') return 'Federal A';
+  return String(t.Competencia || '').replace(/\s*(19|20)\d{2}([\/-]\d{2,4})?\s*$/, '').trim() || 'otro torneo';
+}
+// Partidos a MOSTRAR de un torneo: los suyos + los de promoción que pertenecen a este torneo para alguno de los equipos
+// (aunque estén cargados en el otro torneo), con el nombre de fase correspondiente a este torneo. No modifica `partidos`.
 function partidosParaMostrarTorneo(idTemporada) {
   const base = partidos.filter(p => p.ID_Temporada == idTemporada);
   const temp = temporadasArr.find(t => t.ID_Temporada == idTemporada);
-  const cat = temp ? _catPromoInterdiv(temp) : null;
-  if (!cat) return base;
-  const nombreProm = cat === 'C' ? 'Promocion con el Promocional Amateur' : 'Promocion con la Primera C';
-  const renombrar = p => {
-    const mb = String(p.Fase || '').match(_RX_PROMO_BFA_ORIG);
-    if (mb) return (cat === 'B' || cat === 'FA')
-      ? { ...p, Fase: (cat === 'B' ? 'Promocion con Federal A' : 'Promocion con Primera B Metropolitana') + mb[1] }
-      : p;
-    const m = String(p.Fase || '').match(/\s(ida|vuelta)\s*$/i);
-    const suf = m ? ' ' + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : '';
-    return { ...p, Fase: nombreProm + suf };
+  if (!temp) return base;
+  const renombrar = (p, idOtro) => {
+    const otro = temporadasArr.find(t => t.ID_Temporada == idOtro);
+    if (!_RX_PROMO_ANY.test(_normFasePromo(p.Fase))) return p; // formato "A-B": ya nombra a los dos torneos
+    const m = String(p.Fase || '').match(_RX_PROMO_ANY_ORIG);
+    if (!otro || !m) return p;
+    let suf = m[2] || '';
+    suf = suf.replace(/\b(ida|vuelta)\s*$/i, x => x[0].toUpperCase() + x.slice(1).toLowerCase());
+    return { ...p, Fase: 'Promocion con ' + _etiquetaTorneoPromo(otro) + suf };
   };
-  const lista = base.map(p => esFasePromoInterdiv(p.Fase) ? renombrar(p) : p);
-  if (!base.some(p => esFasePromoInterdiv(p.Fase))) {
-    const anio = obtenerAnioTemporada(temp);
-    const catOtra = _PAR_PROMO_INTERDIV[cat];
-    const idsOtros = new Set(temporadasArr
-      .filter(t => t.ID_Temporada != idTemporada && _catPromoInterdiv(t) === catOtra && obtenerAnioTemporada(t) === anio)
-      .map(t => String(t.ID_Temporada)));
-    partidos.forEach(p => {
-      if (idsOtros.has(String(p.ID_Temporada)) && esFasePromoInterdiv(p.Fase)) lista.push(renombrar(p));
-    });
-  }
+  const lista = base.map(p => {
+    if (!esFasePromoInterdiv(p.Fase)) return p;
+    const ids = [p.Local_ID, p.Visitante_ID].map(e => idTemporadaPropia(p, e)).filter(i => i != idTemporada);
+    return ids.length ? renombrar(p, ids[0]) : p;
+  });
+  const yaEsta = new Set(base.filter(p => esFasePromoInterdiv(p.Fase)).map(p => [p.Local_ID, p.Visitante_ID, p.Fecha].join('|')));
+  partidos.forEach(p => {
+    if (p.ID_Temporada == idTemporada || !esFasePromoInterdiv(p.Fase)) return;
+    if (yaEsta.has([p.Local_ID, p.Visitante_ID, p.Fecha].join('|'))) return;
+    if ([p.Local_ID, p.Visitante_ID].some(e => idTemporadaPropia(p, e) == idTemporada)) lista.push(renombrar(p, p.ID_Temporada));
+  });
   return lista;
 }
 
@@ -12688,9 +12713,13 @@ function verTorneo(idTemporada) {
         const aPA = /promocional amateur/i.test(mProm[0]);
         return { key: aPA ? '__promo_pa__' : '__promo_c__', titulo: aPA ? 'Promoción con el Promocional Amateur' : 'Promoción con la Primera C', base: mProm[0], rank: 9400 };
       }
-      const mPromBFA = nombre.match(/^promoci[oó]n con (?:el |la )?(?:federal a|primera b(?: metropolitana)?)\b.*?(?=\s+(?:ida|vuelta)\s*$|$)/i);
-      if (mPromBFA) {
-        return { key: '__promo_bfa_' + quitarAc(mPromBFA[0]), titulo: mPromBFA[0], base: mPromBFA[0], rank: 9400 };
+      const mPromGuion = nombre.match(/^promoci[oó]n (?!por\s)[^-–]+[-–].+?(?=\s+(?:ida|vuelta)\s*$|$)/i);
+      if (mPromGuion) {
+        return { key: '__promo_' + quitarAc(mPromGuion[0]), titulo: mPromGuion[0], base: mPromGuion[0], rank: 9400 };
+      }
+      const mPromAny = nombre.match(/^promoci[oó]n con .+?(?=\s+(?:ida|vuelta)\s*$|$)/i);
+      if (mPromAny) {
+        return { key: '__promo_' + quitarAc(mPromAny[0]), titulo: mPromAny[0], base: mPromAny[0], rank: 9400 };
       }
       if (/promoci[oó]n por la permanencia/i.test(nombre)) {
         return { key: '__promo_perm__', titulo: 'Promoción por la Permanencia', base: '', rank: 9150 };
