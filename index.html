@@ -11848,7 +11848,11 @@ function cambiarTorneoTab(tab) {
 function _normFasePromo(f) { return String(f||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
 const _RX_PROMO_C  = /^promocion con (la )?primera c( ida| vuelta)?$/;
 const _RX_PROMO_PA = /^promocion con (el )?promocional amateur( ida| vuelta)?$/;
-function esFasePromoInterdiv(f) { const n = _normFasePromo(f); return _RX_PROMO_C.test(n) || _RX_PROMO_PA.test(n); }
+// Promoción Primera B Metropolitana <-> Federal A (ej. "Promocion con Federal A por el Tercer Ascenso")
+const _RX_PROMO_BFA = /^promocion con (el |la )?(federal a|primera b( metropolitana)?)\b/;
+const _RX_PROMO_BFA_ORIG = /^promoci[oó]n con (?:el |la )?(?:federal a|primera b(?: metropolitana)?)\b(.*)$/i;
+const _PAR_PROMO_INTERDIV = { C: 'PA', PA: 'C', B: 'FA', FA: 'B' };
+function esFasePromoInterdiv(f) { const n = _normFasePromo(f); return _RX_PROMO_C.test(n) || _RX_PROMO_PA.test(n) || _RX_PROMO_BFA.test(n); }
 // Fases de promoción que no cuentan para las estadísticas del torneo (las de siempre + las interdivisionales)
 function esFasePromoExcluida(f) { return ['promocion ida','promocion vuelta'].includes(_normFasePromo(f)) || esFasePromoInterdiv(f); }
 // Para un partido de promoción entre categorías, devuelve la temporada "propia" de un equipo: aquella (Primera C o
@@ -11877,7 +11881,7 @@ function idTemporadaPropia(p, equipoId) {
   if (cat) {
     const anio = obtenerAnioTemporada(t);
     const otra = temporadasArr.find(x => x.ID_Temporada != p.ID_Temporada
-      && _catPromoInterdiv(x) === (cat === 'C' ? 'PA' : 'C')
+      && _catPromoInterdiv(x) === _PAR_PROMO_INTERDIV[cat]
       && obtenerAnioTemporada(x) === anio
       && part[x.ID_Temporada] && part[x.ID_Temporada].has(eq));
     if (otra) return otra.ID_Temporada;
@@ -11889,6 +11893,8 @@ function _catPromoInterdiv(t) {
   if (/(femenin|reserva|copa|supercopa)/.test(n)) return null;
   if (/promocional amateur/.test(n)) return 'PA';
   if (/primera c\b/.test(n) && !/promocion/.test(n)) return 'C';
+  if (/federal a\b|argentino a\b/.test(n) && !/promocion/.test(n)) return 'FA';
+  if (/primera b\b/.test(n) && !/(nacional|promocion)/.test(n)) return 'B';
   return null;
 }
 // Partidos a MOSTRAR de un torneo: los suyos + (si es Primera C o Promocional Amateur) los de la promoción entre ambos,
@@ -11900,6 +11906,10 @@ function partidosParaMostrarTorneo(idTemporada) {
   if (!cat) return base;
   const nombreProm = cat === 'C' ? 'Promocion con el Promocional Amateur' : 'Promocion con la Primera C';
   const renombrar = p => {
+    const mb = String(p.Fase || '').match(_RX_PROMO_BFA_ORIG);
+    if (mb) return (cat === 'B' || cat === 'FA')
+      ? { ...p, Fase: (cat === 'B' ? 'Promocion con Federal A' : 'Promocion con Primera B Metropolitana') + mb[1] }
+      : p;
     const m = String(p.Fase || '').match(/\s(ida|vuelta)\s*$/i);
     const suf = m ? ' ' + m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : '';
     return { ...p, Fase: nombreProm + suf };
@@ -11907,7 +11917,7 @@ function partidosParaMostrarTorneo(idTemporada) {
   const lista = base.map(p => esFasePromoInterdiv(p.Fase) ? renombrar(p) : p);
   if (!base.some(p => esFasePromoInterdiv(p.Fase))) {
     const anio = obtenerAnioTemporada(temp);
-    const catOtra = cat === 'C' ? 'PA' : 'C';
+    const catOtra = _PAR_PROMO_INTERDIV[cat];
     const idsOtros = new Set(temporadasArr
       .filter(t => t.ID_Temporada != idTemporada && _catPromoInterdiv(t) === catOtra && obtenerAnioTemporada(t) === anio)
       .map(t => String(t.ID_Temporada)));
@@ -12677,6 +12687,10 @@ function verTorneo(idTemporada) {
       if (mProm) {
         const aPA = /promocional amateur/i.test(mProm[0]);
         return { key: aPA ? '__promo_pa__' : '__promo_c__', titulo: aPA ? 'Promoción con el Promocional Amateur' : 'Promoción con la Primera C', base: mProm[0], rank: 9400 };
+      }
+      const mPromBFA = nombre.match(/^promoci[oó]n con (?:el |la )?(?:federal a|primera b(?: metropolitana)?)\b.*?(?=\s+(?:ida|vuelta)\s*$|$)/i);
+      if (mPromBFA) {
+        return { key: '__promo_bfa_' + quitarAc(mPromBFA[0]), titulo: mPromBFA[0], base: mPromBFA[0], rank: 9400 };
       }
       if (/promoci[oó]n por la permanencia/i.test(nombre)) {
         return { key: '__promo_perm__', titulo: 'Promoción por la Permanencia', base: '', rank: 9150 };
