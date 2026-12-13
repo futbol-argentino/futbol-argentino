@@ -5176,7 +5176,7 @@ function renderRecordsEquipo(id, r) {
     const esLocal = p.Local_ID === id;
     const rivalId = esLocal ? p.Visitante_ID : p.Local_ID;
     const rivalNombre = equipos[rivalId] || rivalId;
-    const torneo = temporadas[p.ID_Temporada] || p.Fase || '';
+    const torneo = temporadas[idTemporadaPropia(p, id) || p.ID_Temporada] || p.Fase || '';
     const esc = ESCUDOS[rivalNombre] ? `<img src="${ESCUDOS[rivalNombre]}" style="width:16px;height:16px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">` : '';
     return `
       <div class="record-card-body">
@@ -5308,7 +5308,7 @@ function abrirModalRacha(tipo, vista) {
   const filasHtml = lista.map(p => {
     const rivalId = p.Local_ID === id ? p.Visitante_ID : p.Local_ID;
     const rivalNombre = equipos[rivalId] || rivalId;
-    const torneo = temporadas[p.ID_Temporada] || p.Fase || '';
+    const torneo = temporadas[idTemporadaPropia(p, id) || p.ID_Temporada] || p.Fase || '';
     const esc = ESCUDOS[rivalNombre] ? `<img src="${ESCUDOS[rivalNombre]}" style="width:20px;height:20px;object-fit:contain;" onerror="this.style.display='none'">` : '';
     const esVictoria = esDefinicionDecisiva(p.Tipo_Definicion) && p.ID_Ganador === id;
     const esEmpateP = esDefinicionDecisiva(p.Tipo_Definicion) ? !p.ID_Ganador : p.Goles_Local===p.Goles_Visitante;
@@ -5411,7 +5411,7 @@ function abrirListaEventosJugador(cat) {
     const rivalId = esLocal ? p.Visitante_ID : p.Local_ID;
     const rivalNombre = equipos[rivalId] || rivalId;
     const equipoNombre = equipos[equipoId] || equipoId;
-    const torneo = temporadas[p.ID_Temporada] || p.Fase || '';
+    const torneo = temporadas[idTemporadaPropia(p, equipoId) || p.ID_Temporada] || p.Fase || '';
     const esc = ESCUDOS[rivalNombre] ? `<img src="${ESCUDOS[rivalNombre]}" style="width:20px;height:20px;object-fit:contain;" onerror="this.style.display='none'">` : '';
     const rc = resClase(p.Goles_Local, p.Goles_Visitante, esLocal);
     const cantidadTxt = cantidad > 1 ? `<span style="font-size:11px;color:var(--texto-3);margin-left:6px;">x${cantidad}</span>` : '';
@@ -11853,7 +11853,8 @@ const _RX_PROMO_ANY = /^promocion con /;
 const _RX_PROMO_ANY_ORIG = /^promoci[oó]n con (?:(?:el|la|los|las)\s+)?(.+?)(\s+por\s.*|\s+(?:ida|vuelta))?\s*$/i;
 // Formato con guion: "Promocion Primera B Nacional-Primera B Metropolitana" (nombra los dos torneos; opcional Ida/Vuelta al final)
 const _RX_PROMO_GUION = /^promocion (?!por\s)([^-–]+?)\s*[-–]\s*(.+?)(\s+(?:ida|vuelta))?\s*$/;
-function esFasePromoInterdiv(f) { const n = _normFasePromo(f); return _RX_PROMO_ANY.test(n) || _RX_PROMO_GUION.test(n); }
+const _RX_PROMO_SIMPLE = /^promocion( ida| vuelta)?$/; // "Promoción Ida/Vuelta" a secas (promoción de Primera con la B Nacional)
+function esFasePromoInterdiv(f) { const n = _normFasePromo(f); return _RX_PROMO_ANY.test(n) || _RX_PROMO_GUION.test(n) || _RX_PROMO_SIMPLE.test(n); }
 // Fases de promoción que no cuentan para las estadísticas del torneo (las de siempre + las interdivisionales)
 function esFasePromoExcluida(f) { return ['promocion ida','promocion vuelta'].includes(_normFasePromo(f)) || esFasePromoInterdiv(f); }
 // Para un partido de promoción entre categorías, devuelve la temporada "propia" de un equipo: aquella (Primera C o
@@ -11902,7 +11903,8 @@ function idTemporadaPropia(p, equipoId) {
   const anio = obtenerAnioTemporada(t);
   const cands = temporadasArr.filter(x => x.ID_Temporada != p.ID_Temporada && !_esTempSecundariaPromo(x)
     && obtenerAnioTemporada(x) === anio && part[x.ID_Temporada] && part[x.ID_Temporada].has(eq));
-  if (!cands.length) return p.ID_Temporada;
+  // Si el equipo no tiene torneo propio cargado ese año (ej. equipos de Argentino B), el partido no cuenta en la temporada ajena
+  if (!cands.length) return null;
   const rivs = _rivalesPromoNorm(p.Fase);
   return (cands.find(x => rivs.some(r => _tempCoincideNombre(x, r))) || cands[0]).ID_Temporada;
 }
@@ -12459,6 +12461,7 @@ function agruparEquiposPorDivisionDelAnio(items, temp, norm) {
   partidos.forEach(p => {
     const inf = info[p.ID_Temporada];
     if (!inf) return;
+    if (esFasePromoInterdiv(p.Fase)) return; // la promoción entre torneos no cuenta como participación
     if (p.Local_ID) inf.ids.add(String(p.Local_ID));
     if (p.Visitante_ID) inf.ids.add(String(p.Visitante_ID));
   });
@@ -12712,6 +12715,9 @@ function verTorneo(idTemporada) {
       if (mProm) {
         const aPA = /promocional amateur/i.test(mProm[0]);
         return { key: aPA ? '__promo_pa__' : '__promo_c__', titulo: aPA ? 'Promoción con el Promocional Amateur' : 'Promoción con la Primera C', base: mProm[0], rank: 9400 };
+      }
+      if (/^promoci[oó]n( ida| vuelta)?$/i.test(nombre.trim())) {
+        return { key: '__promo_simple__', titulo: 'Promoción', base: 'Promoción', rank: 9400 };
       }
       const mPromGuion = nombre.match(/^promoci[oó]n (?!por\s)[^-–]+[-–].+?(?=\s+(?:ida|vuelta)\s*$|$)/i);
       if (mPromGuion) {
