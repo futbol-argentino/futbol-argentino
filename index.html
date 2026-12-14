@@ -776,6 +776,108 @@ table.tabla-partidos-fija th:nth-child(5),table.tabla-partidos-fija td:nth-child
 .camp-div-n{font-size:11px;color:var(--texto-3);font-weight:400}
 .camp-div-acc{background:none;border:none;color:var(--celeste);font-size:12px;font-weight:600;cursor:pointer;padding:6px 4px;font-family:var(--fuente-cuerpo)}
 .camp-div-acc:hover{text-decoration:underline}
+/* ── Campeones: sub-tabs + barra de filtros (desplegable) + vista Lista ── */
+.camp-subtabs{display:flex;gap:2px;background:var(--fondo-3);border:1px solid var(--borde);border-radius:10px;padding:4px;margin-bottom:14px;width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.camp-subtabs::-webkit-scrollbar{display:none}
+.camp-subtabs .torneo-tab-btn{white-space:nowrap;flex:0 0 auto;padding:9px 16px;border-bottom:0!important;border-radius:7px!important}
+.camp-subtabs .torneo-tab-btn.activo{background:var(--azul)!important;color:#fff!important;box-shadow:0 2px 10px rgba(21,128,61,.35)}
+.camp-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.camp-dd{position:relative}
+.camp-dd-btn{display:inline-flex;align-items:center;gap:9px;height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--borde);background:var(--fondo-2);color:var(--texto-1);font-family:var(--fuente-cuerpo);font-size:14px;font-weight:600;cursor:pointer;transition:var(--trans);white-space:nowrap;max-width:100%}
+.camp-dd-btn:hover,.camp-dd.abierto .camp-dd-btn{border-color:var(--celeste)}
+.camp-dd-btn.filtrado{border-color:var(--celeste);box-shadow:inset 0 0 0 1px var(--celeste)}
+.camp-dd-btn #camp-dd-label{overflow:hidden;text-overflow:ellipsis}
+.camp-dd-ico{color:var(--celeste);flex:0 0 auto}
+.camp-dd-chev{color:var(--texto-3);flex:0 0 auto;transition:transform .15s}
+.camp-dd.abierto .camp-dd-chev{transform:rotate(180deg)}
+.camp-dd-panel{display:none;position:absolute;top:calc(100% + 8px);left:0;z-index:60;width:320px;max-width:calc(100vw - 24px);background:var(--fondo-2);border:1px solid var(--borde);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.45);overflow:hidden}
+.camp-dd.abierto .camp-dd-panel{display:block}
+.camp-dd-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;border-bottom:1px solid var(--borde)}
+.camp-dd-tit{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--texto-3)}
+.camp-dd-acc{display:flex;gap:4px}
+.camp-dd-panel .camp-divs{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:1px;padding:6px;max-height:min(55vh,420px);overflow-y:auto}
+.camp-dd-panel .camp-div-chip{width:100%;border:0;background:transparent;border-radius:9px;padding:10px 10px;font-size:14px}
+.camp-dd-panel .camp-div-chip:hover{background:var(--fondo-3)}
+.camp-dd-panel .camp-div-chip .camp-div-n{margin-left:auto;font-size:12px}
+.camp-dd-foot{display:none;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--borde)}
+.camp-dd-ok{width:100%;height:44px;border:0;border-radius:10px;background:var(--azul);color:#fff;font-family:var(--fuente-cuerpo);font-size:15px;font-weight:700;cursor:pointer}
+.camp-dd-backdrop{display:none}
+.camp-bar .camp-anio-sel{height:42px;padding-top:0;padding-bottom:0;width:170px;flex:0 0 170px;box-sizing:border-box}
+.camp-nav{display:flex;gap:6px}
+.camp-nav-btn{width:42px;height:42px;border-radius:10px;border:1px solid var(--borde);background:var(--fondo-2);color:var(--texto-1);font-size:22px;line-height:1;cursor:pointer;transition:var(--trans);font-family:var(--fuente-cuerpo)}
+.camp-nav-btn:hover:not(:disabled){border-color:var(--celeste);color:var(--celeste)}
+.camp-nav-btn:disabled{opacity:.35;cursor:not-allowed}
+.camp-search{position:relative;flex:1 1 220px;min-width:180px}
+.camp-search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--texto-3);pointer-events:none}
+.camp-search input{width:100%;height:42px;padding:0 14px 0 38px;border-radius:10px;border:1px solid var(--borde);background:var(--fondo-2);color:var(--texto-1);font-family:var(--fuente-cuerpo);font-size:14px;outline:none;box-sizing:border-box;transition:var(--trans)}
+.camp-search input:focus{border-color:var(--celeste);box-shadow:0 0 0 3px rgba(56,189,248,.12)}
+.camp-search input::placeholder{color:var(--texto-3)}
+@media(max-width:640px){
+  .camp-subtabs{width:100%}
+  .camp-subtabs .torneo-tab-btn{flex:1 1 auto;padding:10px 12px;font-size:13px}
+  .camp-bar{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:18px}
+  .camp-dd{grid-column:1/-1}
+  .camp-dd-btn{width:100%;justify-content:space-between}
+  .camp-dd-btn #camp-dd-label{flex:1;text-align:left}
+  .camp-bar .camp-anio-sel{min-width:0;width:100%;flex:none}
+  .camp-search{grid-column:1/-1;min-width:0}
+  .camp-dd-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1999}
+  .camp-dd.abierto .camp-dd-backdrop{display:block}
+  .camp-dd-panel{z-index:2000;position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;max-height:80vh;border-radius:18px 18px 0 0;border-width:1px 0 0;display:none;flex-direction:column}
+  .camp-dd.abierto .camp-dd-panel{display:flex}
+  .camp-dd-panel .camp-divs{max-height:none;flex:1;min-height:0}
+  .camp-dd-foot{display:block}
+  .camp-dd-panel .camp-div-chip{padding:13px 10px;font-size:15px}
+}
+/* Vista Lista */
+.cl-resumen{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.cl-resumen-t{font-size:13px;color:var(--texto-3)}
+.cl-decadas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.cl-decadas::-webkit-scrollbar{display:none}
+.cl-dec{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid var(--borde);background:var(--fondo-2);color:var(--texto-2);font-family:var(--fuente-cuerpo);font-size:12px;font-weight:700;cursor:pointer;transition:var(--trans)}
+.cl-dec:hover{border-color:var(--celeste);color:var(--celeste)}
+.cl-anio{position:sticky;top:0;z-index:5;display:flex;align-items:baseline;gap:12px;margin:26px 0 12px;padding:8px 0;background:var(--fondo-1);scroll-margin-top:0}
+.cl-anio:first-of-type{margin-top:6px}
+.cl-anio-n{font-family:var(--fuente-titulo);font-size:28px;letter-spacing:1px;color:var(--celeste);line-height:1}
+.cl-anio-c{font-size:12px;color:var(--texto-3)}
+.cl-anio::after{content:'';flex:1;height:1px;background:var(--borde);align-self:center}
+.cl-div{margin-bottom:14px}
+.cl-div-t{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--texto-3);margin:0 0 6px 2px}
+.cl-div-t::before{content:'';width:3px;height:12px;border-radius:2px;background:var(--oro)}
+.cl-tabla{background:var(--fondo-2);border:1px solid var(--borde);border-radius:12px;overflow:hidden}
+.cl-head,.cl-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:14px;align-items:center;padding:0 16px}
+.cl-head{padding-top:9px;padding-bottom:9px;font-size:10.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--texto-3);background:var(--fondo-3)}
+.cl-row{padding-top:12px;padding-bottom:12px;border-top:1px solid var(--borde);cursor:pointer;transition:background .12s}
+.cl-head + .cl-row{border-top:0}
+.cl-row:hover{background:var(--fondo-3)}
+.cl-torneo{font-size:14px;font-weight:600;color:var(--texto-1);min-width:0}
+.cl-badge{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle;background:var(--fondo-3);border:1px solid var(--borde);color:var(--texto-3)}
+.cl-badge.vivo{color:var(--verde);border-color:var(--verde)}
+.cl-cel{min-width:0}
+.cl-lbl{display:none;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--texto-3);margin-bottom:4px}
+.cl-eq{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;color:var(--texto-1)}
+.cl-eq img{width:22px;height:22px;object-fit:contain;flex:0 0 auto}
+.cl-eq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-eq.camp{font-weight:700}
+.cl-eq.camp::before{content:'🏆';font-size:13px;flex:0 0 auto}
+.cl-eq.sub{color:var(--texto-2)}
+.cl-eq.sub::before{content:'🥈';font-size:13px;flex:0 0 auto;filter:saturate(.7)}
+.cl-eq-multi{display:flex;flex-wrap:wrap;gap:4px 12px}
+.cl-muted{color:var(--texto-3);font-size:13px}
+.cl-nota{grid-column:2/-1;font-size:13px;font-weight:600;color:var(--rojo)}
+.cl-sep{display:flex;align-items:center;gap:10px;margin:30px 0 8px}
+.cl-sep i{flex:1;height:2px;background:linear-gradient(90deg,transparent,var(--oro) 20%,var(--oro) 80%,transparent)}
+.cl-sep b{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--oro);white-space:nowrap}
+@media(max-width:640px){
+  .cl-head{display:none}
+  .cl-row{grid-template-columns:1fr 1fr;gap:10px 12px;padding:13px 14px}
+  .cl-torneo{grid-column:1/-1}
+  .cl-lbl{display:block}
+  .cl-nota{grid-column:1/-1}
+  .cl-anio-n{font-size:24px}
+  .cl-eq{font-size:13.5px}
+}
+
 /* Equipos > Por División: grilla de divisiones. En PC, filas de 5 (con 8 divisiones queda 5 + 3, sin una sola suelta);
    en pantallas más chicas se acomoda sola según el ancho. */
 #divisiones-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px}
@@ -2263,45 +2365,49 @@ header::after{animation:none;height:4px;background:var(--azul)}
   <!-- ══ TAB CAMPEONES ══ -->
   <div class="tab-panel" id="panel-campeones">
 
-    <!-- Sub-tabs: Campeones / Ascensos y Descensos -->
-    <div style="display:flex;gap:2px;background:var(--fondo-3);border:1px solid var(--borde);border-radius:10px;padding:4px;margin-bottom:16px;width:fit-content;">
+    <!-- Sub-tabs: Campeones / Lista / Ascensos y Descensos -->
+    <div class="camp-subtabs">
       <button class="torneo-tab-btn activo" id="ctab-campeones" onclick="cambiarCampeonesSubTab('campeones')">Campeones</button>
+      <button class="torneo-tab-btn" id="ctab-lista" onclick="cambiarCampeonesSubTab('lista')">Lista</button>
       <button class="torneo-tab-btn" id="ctab-movimientos" onclick="cambiarCampeonesSubTab('movimientos')">Ascensos y Descensos</button>
     </div>
 
-    <!-- Vista grilla de torneos -->
+    <!-- Vista grilla / lista de torneos -->
     <div id="vista-campeones">
-      <div class="filtros-panel" style="margin-bottom:20px;">
-        <div class="filtros-titulo">Campeones Históricos</div>
-        <div class="filtro-grupo" style="margin-bottom:14px;">
-          <label class="filtro-label" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            Divisiones a mostrar
-            <button type="button" class="camp-div-acc" onclick="campDivisionesTodas(true)">Todas</button>
-            <button type="button" class="camp-div-acc" onclick="campDivisionesTodas(false)">Ninguna</button>
-          </label>
-          <div id="camp-divisiones-checklist" class="camp-divs"></div>
-        </div>
-        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
-          <div class="filtro-grupo" style="min-width:160px;">
-            <label class="filtro-label">Año</label>
-            <select id="camp-filtro-anio" class="filtro-select" onchange="filtrarCampeones()">
-              <option value="">Todos los años</option>
-            </select>
-          </div>
-          <div class="filtro-grupo" style="flex:0 0 auto;">
-            <label class="filtro-label">&nbsp;</label>
-            <div style="display:flex;gap:6px;">
-              <button id="camp-anio-prev" class="btn-volver" onclick="navegarAnioCampeones(-1)" title="Año anterior">← Año</button>
-              <button id="camp-anio-next" class="btn-volver" onclick="navegarAnioCampeones(1)" title="Año siguiente">Año →</button>
+      <div class="camp-bar">
+        <div class="camp-dd" id="camp-dd">
+          <button type="button" class="camp-dd-btn" id="camp-dd-btn" onclick="toggleCampDivMenu(event)" aria-haspopup="true" aria-expanded="false">
+            <svg class="camp-dd-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
+            <span id="camp-dd-label">Todas las divisiones</span>
+            <svg class="camp-dd-chev" width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5 5-5"/></svg>
+          </button>
+          <div class="camp-dd-backdrop" onclick="cerrarCampDivMenu()"></div>
+          <div class="camp-dd-panel" id="camp-dd-panel" role="menu">
+            <div class="camp-dd-head">
+              <span class="camp-dd-tit">Divisiones</span>
+              <span class="camp-dd-acc">
+                <button type="button" class="camp-div-acc" onclick="campDivisionesTodas(true)">Todas</button>
+                <button type="button" class="camp-div-acc" onclick="campDivisionesTodas(false)">Ninguna</button>
+              </span>
             </div>
+            <div id="camp-divisiones-checklist" class="camp-divs"></div>
+            <div class="camp-dd-foot"><button type="button" class="camp-dd-ok" onclick="cerrarCampDivMenu()">Listo</button></div>
           </div>
-          <div class="filtro-grupo" style="flex:2;min-width:200px;">
-            <label class="filtro-label">Buscar torneo</label>
-            <input type="text" id="camp-buscar" class="filtro-input" placeholder="Ej: Apertura, Copa de la Liga..." oninput="filtrarCampeonesDebounced()">
-          </div>
+        </div>
+        <select id="camp-filtro-anio" class="filtro-select camp-anio-sel" onchange="filtrarCampeones()" aria-label="Año">
+          <option value="">Todos los años</option>
+        </select>
+        <div class="camp-nav">
+          <button id="camp-anio-prev" class="camp-nav-btn" onclick="navegarAnioCampeones(-1)" title="Año anterior" aria-label="Año anterior">‹</button>
+          <button id="camp-anio-next" class="camp-nav-btn" onclick="navegarAnioCampeones(1)" title="Año siguiente" aria-label="Año siguiente">›</button>
+        </div>
+        <div class="camp-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" id="camp-buscar" placeholder="Buscar torneo o equipo..." oninput="filtrarCampeonesDebounced()" autocomplete="off">
         </div>
       </div>
       <div id="campeones-grid"></div>
+      <div id="campeones-lista" style="display:none;"></div>
     </div>
 
     <!-- Vista detalle de un torneo -->
@@ -10925,6 +11031,7 @@ function renderChecklistDivisionesCampeones() {
   }).join('');
   // Guardamos los nombres reales en un array para no pasar texto crudo por atributos HTML
   cont._divs = divs;
+  actualizarEtiquetaDivCamp();
 }
 
 function toggleDivisionCamp(input) {
@@ -10932,6 +11039,7 @@ function toggleDivisionCamp(input) {
   const d = cont._divs[parseInt(input.dataset.divIdx)];
   if (input.checked) campDivsDesmarcadas.delete(d); else campDivsDesmarcadas.add(d);
   input.closest('.camp-div-chip').classList.toggle('activo', input.checked);
+  actualizarEtiquetaDivCamp();
   cargarAniosCampeones();
   filtrarCampeones();
 }
@@ -10944,6 +11052,48 @@ function campDivisionesTodas(marcar) {
   cargarAniosCampeones();
   filtrarCampeones();
 }
+
+// Menú desplegable de divisiones (opcional: por defecto están todas)
+function actualizarEtiquetaDivCamp() {
+  const lbl = document.getElementById('camp-dd-label');
+  const btn = document.getElementById('camp-dd-btn');
+  const cont = document.getElementById('camp-divisiones-checklist');
+  if (!lbl || !btn || !cont || !cont._divs) return;
+  const divs = cont._divs;
+  const sel = divs.filter(d => !campDivsDesmarcadas.has(d));
+  let txt;
+  if (sel.length === divs.length) txt = 'Todas las divisiones';
+  else if (sel.length === 0) txt = 'Ninguna división';
+  else if (sel.length === 1) txt = sel[0] || 'Sin división';
+  else txt = `${sel.length} de ${divs.length} divisiones`;
+  lbl.textContent = txt;
+  btn.classList.toggle('filtrado', sel.length !== divs.length);
+}
+function toggleCampDivMenu(ev) {
+  if (ev) ev.stopPropagation();
+  const dd = document.getElementById('camp-dd');
+  if (!dd) return;
+  const abrir = !dd.classList.contains('abierto');
+  dd.classList.toggle('abierto', abrir);
+  const btn = document.getElementById('camp-dd-btn');
+  if (btn) btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  document.body.style.overflow = (abrir && window.matchMedia('(max-width:640px)').matches) ? 'hidden' : '';
+}
+function cerrarCampDivMenu() {
+  const dd = document.getElementById('camp-dd');
+  if (!dd || !dd.classList.contains('abierto')) return;
+  dd.classList.remove('abierto');
+  const btn = document.getElementById('camp-dd-btn');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', e => {
+  const dd = document.getElementById('camp-dd');
+  if (dd && dd.classList.contains('abierto') && !dd.contains(e.target)) cerrarCampDivMenu();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarCampDivMenu(); });
+
+let modoCamp = 'campeones'; // 'campeones' (tarjetas) | 'lista'
 
 function cargarCampeones() {
   renderChecklistDivisionesCampeones();
@@ -11036,7 +11186,7 @@ function filtrarCampeones() {
   let lista = temporadasArr.filter(t => {
     if (!t.Campeon && !esTorneoEnDisputa(t) && !motivoSinCampeon(t)) return false;
     if (!pasaFiltroDivisionCamp(t)) return false;
-    if (buscar && !(t.Competencia||'').toLowerCase().includes(buscar) && !(t.Campeon||'').toLowerCase().includes(buscar)) return false;
+    if (buscar && !(t.Competencia||'').toLowerCase().includes(buscar) && !(t.Campeon||'').toLowerCase().includes(buscar) && !(t.Subcampeon||'').toLowerCase().includes(buscar)) return false;
     return true;
   }).map(t => ({ t, anio: anioCamp(t) }));
 
@@ -11098,6 +11248,8 @@ function filtrarCampeones() {
       btnPrev.disabled = idx === -1 || idx >= aniosDisponibles.length - 1; // no hay año más antiguo
     }
   }
+
+  if (modoCamp === 'lista') { renderListaCampeones(lista, anioSel); return; }
 
   if (lista.length === 0) {
     const hayFiltroDiv = campDivsDesmarcadas.size > 0;
@@ -11205,6 +11357,86 @@ function filtrarCampeones() {
 }
 
 let torneoActualId = null;
+
+// ══════════════════════════════════════════════════════════════
+// LISTA DE CAMPEONES Y SUBCAMPEONES — año por año, división por división
+// ══════════════════════════════════════════════════════════════
+function renderListaCampeones(lista, anioSel) {
+  const cont = document.getElementById('campeones-lista');
+  if (!cont) return;
+  if (!lista.length) {
+    const hayFiltroDiv = campDivsDesmarcadas.size > 0;
+    cont.innerHTML = `<div style="text-align:center;padding:60px 16px;color:var(--texto-3);">
+      <div style="font-size:48px;margin-bottom:16px;">🏆</div>
+      <div style="font-size:15px;">${hayFiltroDiv ? 'No hay torneos para mostrar con las divisiones elegidas.<br>Abrí el menú de divisiones y marcá al menos una.' : 'No hay torneos que coincidan con la búsqueda.'}</div>
+    </div>`;
+    return;
+  }
+  const esc = _fmtEsc;
+  const eq = (nombre, cls) => {
+    const n = String(nombre || '').trim();
+    if (!n) return '<span class="cl-muted">—</span>';
+    const img = ESCUDOS[n] ? `<img src="${ESCUDOS[n]}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : '';
+    return `<div class="cl-eq ${cls}">${img}<span title="${esc(n)}">${esc(n)}</span></div>`;
+  };
+  const fila = (t) => {
+    const enCurso = esTorneoEnDisputa(t);
+    const motivo = motivoSinCampeon(t);
+    const tipoLig = tipoLiguillaPre(t);
+    const badges = (esTorneoAmateur(t) ? '<span class="cl-badge">Amateur</span>' : '') + (enCurso ? '<span class="cl-badge vivo">En curso</span>' : '');
+    let celdas;
+    if (enCurso) {
+      celdas = `<div class="cl-cel"><div class="cl-lbl">Campeón</div><span class="cl-muted">Torneo en disputa</span></div>
+                <div class="cl-cel"><div class="cl-lbl">Subcampeón</div><span class="cl-muted">—</span></div>`;
+    } else if (motivo) {
+      celdas = `<div class="cl-nota">${esc(motivo)}</div>`;
+    } else if (tipoLig) {
+      const clasif = String(t.Campeon || '').split(';').map(x => x.trim()).filter(Boolean);
+      celdas = `<div class="cl-cel"><div class="cl-lbl">Clasificados</div><div class="cl-eq-multi">${clasif.map(n => eq(n, 'camp')).join('') || '<span class="cl-muted">—</span>'}</div></div>
+                <div class="cl-cel"><div class="cl-lbl">${tipoLig === 'Libertadores' ? 'Finalista (Sudamericana)' : 'Subcampeón'}</div>${eq(t.Subcampeon, 'sub')}</div>`;
+    } else {
+      celdas = `<div class="cl-cel"><div class="cl-lbl">Campeón</div>${eq(t.Campeon, 'camp')}</div>
+                <div class="cl-cel"><div class="cl-lbl">Subcampeón</div>${eq(t.Subcampeon, 'sub')}</div>`;
+    }
+    return `<div class="cl-row" onclick="verTorneo('${t.ID_Temporada}')"><div class="cl-torneo">${esc(t.Competencia)}${badges}</div>${celdas}</div>`;
+  };
+
+  // Agrupar: año → división (en el orden ya ordenado de la lista)
+  const anios = [];
+  lista.forEach(x => {
+    let ga = anios[anios.length - 1];
+    if (!ga || ga.anio !== x.anio) { ga = { anio: x.anio, divs: new Map(), n: 0 }; anios.push(ga); }
+    const dn = x.t.Division || divisionSinCampeon(x.t) || 'Sin división';
+    if (!ga.divs.has(dn)) ga.divs.set(dn, []);
+    ga.divs.get(dn).push(x.t);
+    ga.n++;
+  });
+  const idAnio = a => 'cl-anio-' + String(a).replace('.', '-');
+
+  // Resumen + salto por década (solo cuando se ven todos los años)
+  let barra = '';
+  if (!anioSel) {
+    const decadas = [];
+    anios.forEach(g => { if (g.anio == null) return; const d = Math.floor(g.anio / 10) * 10; if (!decadas.find(x => x.d === d)) decadas.push({ d, id: idAnio(g.anio) }); });
+    barra = `<div class="cl-resumen">
+      <div class="cl-resumen-t">${lista.length} torneo${lista.length === 1 ? '' : 's'} · ${anios.length} año${anios.length === 1 ? '' : 's'}</div>
+      <div class="cl-decadas">${decadas.map(x => `<button type="button" class="cl-dec" onclick="document.getElementById('${x.id}').scrollIntoView({behavior:'smooth',block:'start'})">${x.d}s</button>`).join('')}</div>
+    </div>`;
+  }
+
+  const primerAmateur = anios.findIndex(g => [...g.divs.values()].some(ts => ts.some(t => esTorneoAmateur(t))));
+  cont.innerHTML = barra + anios.map((g, i) => {
+    const sep = i === primerAmateur ? '<div class="cl-sep"><i></i><b>🏅 Termina el Amateurismo</b><i></i></div>' : '';
+    const bloques = [...g.divs.entries()].map(([dn, ts]) => `<div class="cl-div">
+        <div class="cl-div-t">${esc(dn)}</div>
+        <div class="cl-tabla">
+          <div class="cl-head"><div>Torneo</div><div>Campeón</div><div>Subcampeón</div></div>
+          ${ts.map(fila).join('')}
+        </div>
+      </div>`).join('');
+    return `${sep}<div class="cl-anio" id="${g.anio != null ? idAnio(g.anio) : 'cl-anio-sin'}"><span class="cl-anio-n">${g.anio != null ? etiquetaAnioCamp(g.anio) : 'Sin año'}</span><span class="cl-anio-c">${g.n} torneo${g.n === 1 ? '' : 's'}</span></div>${bloques}`;
+  }).join('');
+}
 
 // ══════════════════════════════════════════════════════════════
 // FORMATO DEL TORNEO — pestaña "Formato" dentro de cada torneo
@@ -16797,12 +17029,19 @@ function renderPalmares(equipoId) {
 // ── Sub-tabs del panel Campeones: Campeones vs Ascensos/Descensos ──
 function cambiarCampeonesSubTab(tab) {
   const esMov = tab === 'movimientos';
+  const esLista = tab === 'lista';
+  modoCamp = esLista ? 'lista' : 'campeones';
+  cerrarCampDivMenu();
   document.getElementById('vista-campeones').style.display = esMov ? 'none' : 'block';
+  document.getElementById('campeones-grid').style.display = esLista ? 'none' : 'block';
+  document.getElementById('campeones-lista').style.display = esLista ? 'block' : 'none';
   document.getElementById('vista-torneo').style.display = 'none';
   document.getElementById('vista-movimientos').style.display = esMov ? 'block' : 'none';
-  document.getElementById('ctab-campeones').classList.toggle('activo', !esMov);
+  document.getElementById('ctab-campeones').classList.toggle('activo', tab === 'campeones');
+  document.getElementById('ctab-lista').classList.toggle('activo', esLista);
   document.getElementById('ctab-movimientos').classList.toggle('activo', esMov);
   if (esMov) renderMovimientosAscensoDescenso();
+  else filtrarCampeones();
 }
 
 // Año anterior / siguiente dentro de Ascensos y Descensos (-1 = más antiguo, 1 = más reciente)
