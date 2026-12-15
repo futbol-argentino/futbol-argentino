@@ -177,7 +177,7 @@ ID_Temporada,Año,Competencia,Division,Campeon,Subcampeon,Ascensos,Descensos,Fot
 176,1916,Campeonato de Primera Division 1916,Primera Division,Racing Club,Platense,,Belgrano Athletic;Quilmes,
 177,1915,Campeonato de Primera Division 1915,Primera Division,Racing Club,San Isidro,,Sportivo Floresta;Comercio;Defensores de Belgrano;Kimberley,
 178,2026,Copa De La Liga Apertura 2026,Primera Division,Belgrano,River Plate,,,apertura_2025.jpg
-179,2026,Copa De La Liga Clausura 2026,Primera Division,,,,Aldosivi;Estudiantes RC,apertura_2025.jpg
+179,2026,Copa De La Liga Clausura 2026,Primera Division,River Plate,Rosario Central,,Aldosivi;Estudiantes RC,apertura_2025.jpg
 180,2025,Primera Nacional 2025,Segunda Division,Gimnasia de Mendoza,Deportivo Madryn,Gimnasia de Mendoza;Estudiantes RC,Alvarado;Arsenal;Defensores Unidos;Talleres RdE,
 181,2025,Primera B Metropolitana 2025,Tercera Division,Midland,Real Pilar,Midland;Acassuso,Fenix;Sacachispas,
 182,2025,Primera C 2025,Cuarta Division,Camioneros,Ituzaingo,Camioneros;Ituzaingo,,
@@ -305,8 +305,8 @@ ID_Temporada,Año,Competencia,Division,Campeon,Subcampeon,Ascensos,Descensos,Fot
 304,2009/2010,Argentino A 2009/2010,Tercera Division,Patronato,Santamarina,Patronato,Ben Hur;Juventud de Pergamino,
 305,2026,Primera Nacional 2026,Segunda Division,Godoy Cruz,Tristan Suarez,Godoy Cruz,Acassuso;Guemes SdE;Nueva Chicago;San Miguel,
 306,2026,Primera B Metropolitana 2026,Tercera Division,Excursionistas,Arsenal,Excursionistas,Ituzaingo;UAI Urquiza,
-307,2026,Primera C 2026,Cuarta Division,Lujan,Berazategui,Lujan,Muñiz,
-308,2026,Federal A 2026,Tercera Division,San Martin de Formosa,Cipolletti,San Martin de Formosa,Santamarina;Sarmiento de Resistencia;Sol de Mayo;Tucumán Central,
+307,2026,Primera C 2026,Cuarta Division,Lujan,Berazategui,Lujan;Berazategui,Muñiz,
+308,2026,Federal A 2026,Tercera Division,San Martin de Formosa,Cipolletti,San Martin de Formosa;Cipolletti,Santamarina;Sarmiento de Resistencia;Sol de Mayo;Tucumán Central,
 309,2026,Promocional Amateur 2026,Quinta Division,Barrancas,Social Atletico Television,Barrancas,,
 310,2026,Copa Argentina 2026,Copa Nacional,Boca Juniors,Platense,,,
 311,2008/2009,Primera B Nacional 2008/2009,Segunda Division,Atletico Tucuman,Chacarita Juniors,Atletico Tucuman;Chacarita Juniors,Almagro;Los Andes;Talleres,
@@ -314,3 +314,8 @@ ID_Temporada,Año,Competencia,Division,Campeon,Subcampeon,Ascensos,Descensos,Fot
 313,2008/2009,Primera C 2008/2009,Cuarta Division,Villa San Carlos,Berazategui,Villa San Carlos,Cañuelas,
 314,2008/2009,Primera D 2008/2009,Quinta Division,Midland,Deportivo Riestra,Midland,Puerto Nuevo,
 315,2008/2009,Argentino A 2008/2009,Tercera Division,Boca Unidos,Patronato,Boca Unidos,Talleres de Perico;Real Arroyo Seco;Gimnasia de Mendoza;Alvarado,
+316,2007/2008,Primera B Nacional 2007/2008,Segunda Division,San Martin Tucuman,Godoy Cruz,San Martin Tucuman;Godoy Cruz,Almirante Brown;Ben Hur;Nueva Chicago,
+317,2007/2008,Primera B Metropolitana 2007/2008,Tercera Division,All Boys,Deportivo Moron,All Boys;Los Andes,Defensores de Cambaceres,
+318,2007/2008,Primera C 2007/2008,Cuarta Division,Colegiales,Fenix,Colegiales,Dock Sud;San Martin de Burzaco,
+319,2007/2008,Primera D 2007/2008,Quinta Division,Defensores Unidos,Berazategui,Defensores Unidos;Berazategui,Muñiz,
+320,2007/2008,Argentino A 2007/2008,Tercera Division,Atletico Tucuman,Racing de Córdoba,Atletico Tucuman,La Florida;Sportivo Patria;La Plata;Luján de Cuyo,

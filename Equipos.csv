@@ -21,7 +21,7 @@ ID_Equipo,Nombre_Equipo,Division,Provincia,Liga
 13,Gimnasia LP,Liga Profesional,,
 14,Godoy Cruz,Primera Nacional,,
 8,Huracan,Liga Profesional,,
-45,Huracan de Tres Arroyos,Torneo Regional Federal Amateur,Buenos Aires,
+45,Huracan de Tres Arroyos,Ligas Regionales,Buenos Aires,Liga Tresarroyense de Futbol
 16,Independiente,Liga Profesional,,
 15,Independiente Rivadavia,Liga Profesional,,
 17,Instituto,Liga Profesional,,
@@ -52,7 +52,7 @@ ID_Equipo,Nombre_Equipo,Division,Provincia,Liga
 51,Gimnasia y Tiro,Primera Nacional,,
 52,Deportivo Español,Primera C,,
 53,Huracán Corrientes,Ligas Regionales,Corrientes,Liga Correntina de Futbol
-54,Deportivo Mandiyú,Torneo Regional Federal Amateur,Corrientes,
+54,Deportivo Mandiyú,Ligas Regionales,Corrientes,Liga Correntina de Futbol
 55,Chaco For Ever,Primera Nacional,,
 56,Racing de Córdoba,Primera Nacional,,
 57,Deportivo Armenio,Primera B Metropolitana,,
@@ -93,13 +93,13 @@ ID_Equipo,Nombre_Equipo,Division,Provincia,Liga
 92,Sarmiento de Resistencia,Federal A,,
 93,San Telmo,Primera Nacional,,
 94,Sportivo Patria,Ligas Regionales,Formosa,Liga Formoseña de Futbol
-95,Huracan de Comodoro Rivadavia,Torneo Regional Federal Amateur,Chubut,
+95,Huracan de Comodoro Rivadavia,Ligas Regionales,Chubut,Liga de Comodoro Rivadavia
 96,Jorge Newbery de Junin,Ligas Regionales,Buenos Aires,Liga Deportiva del Oeste
 97,Bartolome Mitre,Federal A,,
 98,Desamparados,Ligas Regionales,San Juan,Liga Sanjuanina de Futbol
 99,Puerto Comercial,Ligas Regionales,Buenos Aires,Liga del Sur
 100,Atletico Regina,Ligas Regionales,Rio Negro,Liga Deportiva Confluencia
-101,Independiente de Trelew,Torneo Regional Federal Amateur,Chubut,
+101,Independiente de Trelew,Ligas Regionales,Chubut,Liga del Valle
 102,Don Orione,Ligas Regionales,Chaco,Liga Chaqueña de Futbol
 103,Huracan de Ingeniero White,Ligas Regionales,Buenos Aires,Liga del Sur
 104,Almirante Brown,Primera Nacional,,
@@ -233,18 +233,18 @@ ID_Equipo,Nombre_Equipo,Division,Provincia,Liga
 232,Provincial Lobos,Promocional Amateur,,
 233,Social Atletico Television,Promocional Amateur,,
 234,Sansisena,Ligas Regionales,Buenos Aires,Liga del Sur
-235,Defensores de Pronunciamiento,Torneo Regional Federal Amateur,Entre Rios,
+235,Defensores de Pronunciamiento,Ligas Regionales,Entre Rios,Liga Departamental de Futbol de Colón
 236,Union de Sunchales,Ligas Regionales,Santa Fe,Liga Rafaelina de Futbol
 237,Liniers de Bahia Blanca,Ligas Regionales,Buenos Aires,Liga del Sur
 238,Sportivo Peñarol,Ligas Regionales,San Juan,Liga Sanjuanina de Futbol
 239,Atletico Paraná,Ligas Regionales,Entre Rios,Liga Paranaense de Futbol
-240,Juventud Unida de Gualeguaychú,Torneo Regional Federal Amateur,Entre Rios,
+240,Juventud Unida de Gualeguaychú,Ligas Regionales,Entre Rios,Liga Departamental de Futbol de Gualeguaychú
 241,Independiente de Neuquén,Torneo Regional Federal Amateur,Neuquén,
 242,Deportivo San Jorge,Ligas Regionales,Tucuman,Liga Tucumana de Futbol
 243,San Lorenzo de Alem,Ligas Regionales,Catamarca,Liga Catamarqueña de Futbol
 244,Unión de Villa Krause,Torneo Regional Federal Amateur,San Juan,
 245,Unión Aconquija,Ligas Regionales,Catamarca,Liga Andalgalense de Futbol
-246,Rivadavia Lincoln,Torneo Regional Federal Amateur,Buenos Aires,
+246,Rivadavia Lincoln,Ligas Regionales,Buenos Aires,Liga Deportiva del Oeste
 247,Libertad de Sunchales,Ligas Regionales,Santa Fe,Liga Rafaelina de Futbol
 248,Racing de Olavarria,Ligas Regionales,Buenos Aires,Liga de Futbol de Olavarria
 249,Ferrocarril Sud,Ligas Regionales,Buenos Aires,Liga Tandilense de Futbol
@@ -406,3 +406,6 @@ ID_Equipo,Nombre_Equipo,Division,Provincia,Liga
 405,Las Mandarinas,Promocional Amateur,,
 406,Uribelarrea FC,Promocional Amateur,,
 407,Real Arroyo Seco,Extintos,,
+408,Luján de Cuyo,Ligas Regionales,Mendoza,Liga Mendocina de Futbol
+409,La Florida,Ligas Regionales,Tucuman,Liga Tucumana de Futbol
+410,La Plata,Ligas Regionales,Buenos Aires,Liga Amateur Platense de Futbol
