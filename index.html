@@ -16135,15 +16135,23 @@ function renderLineaTiempoEquipo(equipoId) {
     const aniosVacios = anterior ? anterior.anio - reg.anio - 1 : (ultimoAnio > reg.anio ? 1 : 0);
     const desafiliado = !!reg.bajaDesafiliable && !(reg.ascenso && descPrimero) && aniosVacios > 0;
     const textoAnios = n => n === 1 ? '1 año' : n + ' años';
-    let textoHueco = aniosVacios > 0 && anterior ? `${textoAnios(aniosVacios)} sin registros en esta división — posiblemente en otra categoría` : '';
-    if (desafiliado) {
-      const resto = anterior ? aniosVacios - 1 : 0;
-      textoHueco = `⛔ Desafiliado en la temporada ${reg.anio + 1}` + (resto ? ` · luego ${textoAnios(resto)} sin registros` : '');
-    }
+    // Los años sin explicación (sin contar el de la desafiliación, que tiene su propia fila)
+    const sinRegistro = anterior ? aniosVacios - (desafiliado ? 1 : 0) : 0;
+    const textoHueco = sinRegistro > 0 ? `${textoAnios(sinRegistro)} sin registros en esta división — posiblemente en otra categoría` : '';
+    const filaDesafiliado = !desafiliado ? '' : `<div style="display:flex;gap:14px;">
+      <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
+        <div style="width:40px;height:40px;border-radius:50%;background:rgba(244,63,94,0.15);border:2px solid var(--rojo);color:var(--rojo);display:flex;align-items:center;justify-content:center;">●</div>
+        <div style="width:2px;flex:1;min-height:18px;background:var(--borde);"></div>
+      </div>
+      <div style="flex:1;min-width:0;padding-bottom:22px;">
+        <div style="margin-bottom:4px;"><span style="font-family:var(--fuente-titulo);font-size:18px;color:var(--rojo);">${reg.anio + 1}</span></div>
+        <div style="font-size:13px;color:var(--rojo);">Desafiliado durante una temporada</div>
+      </div>
+    </div>`;
     if (textoHueco) {
       hueco = `<div style="display:flex;gap:0;padding-left:19px;">
         <div style="width:2px;background:repeating-linear-gradient(180deg,var(--borde) 0,var(--borde) 4px,transparent 4px,transparent 8px);margin:0 19px;align-self:stretch;"></div>
-        <div style="padding:6px 0 6px 14px;color:${desafiliado ? 'var(--rojo)' : 'var(--texto-3)'};font-size:12px;font-style:italic;">
+        <div style="padding:6px 0 6px 14px;color:var(--texto-3);font-size:12px;font-style:italic;">
           ${textoHueco}
         </div>
       </div>`;
@@ -16162,7 +16170,7 @@ function renderLineaTiempoEquipo(equipoId) {
         ? `<div style="display:flex;flex-direction:column;gap:3px;margin-top:2px;">${listaTorneos.map(x => `<div>${spanTorneo(x)}</div>`).join('')}</div>`
         : listaTorneos.map(spanTorneo).join('<span style="color:var(--texto-3);"> · </span>');
 
-    return `${hueco}<div style="display:flex;gap:14px;">
+    return `${hueco}${filaDesafiliado}<div style="display:flex;gap:14px;">
       <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
         <div style="width:40px;height:40px;border-radius:50%;background:${dotBg};${dotBorder || `border:2px solid ${dotColor};`}display:flex;align-items:center;justify-content:center;font-size:16px;">${icono}</div>
         ${i < anios.length-1 ? `<div style="width:2px;flex:1;min-height:18px;background:var(--borde);"></div>` : ''}
