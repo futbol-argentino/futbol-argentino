@@ -16031,10 +16031,10 @@ function renderLineaTiempoEquipo(equipoId) {
 
   // Agrupar por año, igual que en Historial de Torneos, uniendo las marcas de todos los torneos de ese año
   const porAnio = {};
-  const divisionDe = t => String(t.Division||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const divisionDe = t => `${t.Competencia||''} ${t.Division||''}`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   // Último año en que se jugó la Primera D, y último año con datos en general
   const aniosTodos = temporadasArr.map(t => ({ div: divisionDe(t), anio: obtenerAnioTemporada(t) })).filter(x => x.anio);
-  const finPrimeraD = Math.max(0, ...aniosTodos.filter(x => /^primera d\b/.test(x.div)).map(x => x.anio));
+  const finPrimeraD = Math.max(0, ...aniosTodos.filter(x => /primera d\b/.test(x.div)).map(x => x.anio));
   const ultimoAnio = Math.max(0, ...aniosTodos.map(x => x.anio));
   temporadasArr.forEach(t => {
     const juega = partidos.some(p => p.ID_Temporada == t.ID_Temporada && !esFasePromoInterdiv(p.Fase) && (p.Local_ID===equipoId || p.Visitante_ID===equipoId));
@@ -16074,7 +16074,7 @@ function renderLineaTiempoEquipo(equipoId) {
     reg.promovido  = reg.promovido  || fuePromovido;
     reg.descenso   = reg.descenso   || fueDescenso;
     // Descender de la D (o de la C cuando la D ya no existe) puede implicar desafiliación
-    if (fueDescenso && (/^primera d\b/.test(divisionDe(t)) || (/^primera c\b/.test(divisionDe(t)) && anio >= finPrimeraD))) reg.bajaDesafiliable = true;
+    if (fueDescenso && (/primera d\b/.test(divisionDe(t)) || (/primera c\b/.test(divisionDe(t)) && anio >= finPrimeraD))) reg.bajaDesafiliable = true;
     // Cantidad de ascensos / descensos en el año (un equipo puede ascender o descender más de una vez en el mismo año)
     if (fueAscenso)  reg.nAsc++;
     if (fueDescenso) reg.nDesc++;
