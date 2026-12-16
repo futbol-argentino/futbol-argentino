@@ -1430,6 +1430,11 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .fila-rec-nueva td{background:rgba(251,191,36,.10)}
 .fila-rec-nueva td:first-child{box-shadow:inset 3px 0 0 var(--oro)}
 .act-estrella{position:absolute;top:5px;right:8px;font-size:12px;line-height:1;color:var(--oro);text-shadow:0 0 6px rgba(251,191,36,.6);pointer-events:auto;z-index:2}
+/* Racha vigente. Si además es nueva, queda el dorado y el punto se corre al lado de la estrella */
+.record-card:has(.act-punto){position:relative}
+.record-card:has(.act-punto):not(.actualizado){border-color:var(--verde)!important;box-shadow:0 0 0 1px var(--verde),0 0 14px rgba(74,222,128,.22)}
+.act-punto{position:absolute;top:7px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--verde);box-shadow:0 0 6px rgba(74,222,128,.7);z-index:2}
+.record-card.actualizado .act-punto{right:26px}
 .ig-barra{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
 .ig-sep{width:1px;height:24px;background:var(--borde-hover)}
 .cl-btn.activo{background:var(--oro);color:#0a0a23;border-color:var(--oro)}
@@ -4952,6 +4957,8 @@ function renderRecordsEquipo(id, r) {
   const nuevo = m => !!(m && m.ID_Partido !== undefined && !esAnteriorAlCorteFlechas(m));
   const rc = (m, extra) => `class="record-card${extra ? ' ' + extra : ''}${nuevo(m) ? ' actualizado' : ''}"`;
   const star = m => nuevo(m) ? '<span class="act-estrella" title="Se actualizó en la última carga de partidos">★</span>' : '';
+  // Racha actual que está en el récord: recuadro y punto verde
+  const punto = (act, max) => max && act === max ? '<span class="act-punto" title="Racha vigente"></span>' : '';
   const clickInvicta = r.rachaInvictaMax ? `onclick="abrirModalRacha('invicta')"` : '';
   const clickVict = r.rachaVictMax ? `onclick="abrirModalRacha('victorias')"` : '';
   const clickEmpates = r.rachaEmpatesMax ? `onclick="abrirModalRacha('empates')"` : '';
@@ -4968,11 +4975,11 @@ function renderRecordsEquipo(id, r) {
     <div class="records-wrap" style="position:relative;">
       <button class="records-arrow records-arrow-left" onclick="scrollRecords(-1)" aria-label="Ver récords anteriores">‹</button>
       <div class="records-carousel" id="records-carousel">
-        <div ${rc(r.rachaInvictaFin)} ${clickInvicta}>${star(r.rachaInvictaFin)}
+        <div ${rc(r.rachaInvictaFin)} ${clickInvicta}>${star(r.rachaInvictaFin)}${punto(r.rachaInvictaAct, r.rachaInvictaMax)}
           <div class="record-card-label">🔥 Racha invicta más larga</div>
           ${fmtRacha(r.rachaInvictaMax, r.rachaInvictaIni, r.rachaInvictaFin, !!r.rachaInvictaMax, undefined, r.rachaInvictaAct, 'invicta')}
         </div>
-        <div ${rc(r.rachaVictFin)} ${clickVict}>${star(r.rachaVictFin)}
+        <div ${rc(r.rachaVictFin)} ${clickVict}>${star(r.rachaVictFin)}${punto(r.rachaVictAct, r.rachaVictMax)}
           <div class="record-card-label">✅ Racha de victorias</div>
           ${fmtRacha(r.rachaVictMax, r.rachaVictIni, r.rachaVictFin, !!r.rachaVictMax, undefined, r.rachaVictAct, 'victorias')}
         </div>
@@ -4984,27 +4991,27 @@ function renderRecordsEquipo(id, r) {
           <div class="record-card-label">😖 Peor derrota</div>
           ${fmtPartido(r.peorDerrota, false)}
         </div>
-        <div ${rc(r.rachaEmpatesFin, 'record-card-extra')} ${clickEmpates}>${star(r.rachaEmpatesFin)}
+        <div ${rc(r.rachaEmpatesFin, 'record-card-extra')} ${clickEmpates}>${star(r.rachaEmpatesFin)}${punto(r.rachaEmpatesAct, r.rachaEmpatesMax)}
           <div class="record-card-label">🤝 Racha de empates</div>
           ${fmtRacha(r.rachaEmpatesMax, r.rachaEmpatesIni, r.rachaEmpatesFin, !!r.rachaEmpatesMax, undefined, r.rachaEmpatesAct, 'empates')}
         </div>
-        <div ${rc(r.rachaDerrotasFin, 'record-card-extra')} ${clickDerrotasRacha}>${star(r.rachaDerrotasFin)}
+        <div ${rc(r.rachaDerrotasFin, 'record-card-extra')} ${clickDerrotasRacha}>${star(r.rachaDerrotasFin)}${punto(r.rachaDerrotasAct, r.rachaDerrotasMax)}
           <div class="record-card-label">❌ Racha de derrotas</div>
           ${fmtRacha(r.rachaDerrotasMax, r.rachaDerrotasIni, r.rachaDerrotasFin, !!r.rachaDerrotasMax, 'var(--rojo)', r.rachaDerrotasAct, 'derrotas')}
         </div>
-        <div ${rc(r.rachaSinGanarFin, 'record-card-extra')} ${clickSinGanar}>${star(r.rachaSinGanarFin)}
+        <div ${rc(r.rachaSinGanarFin, 'record-card-extra')} ${clickSinGanar}>${star(r.rachaSinGanarFin)}${punto(r.rachaSinGanarAct, r.rachaSinGanarMax)}
           <div class="record-card-label">📉 Racha más larga sin ganar</div>
           ${fmtRacha(r.rachaSinGanarMax, r.rachaSinGanarIni, r.rachaSinGanarFin, !!r.rachaSinGanarMax, 'var(--rojo)', r.rachaSinGanarAct, 'singanar')}
         </div>
-        <div ${rc(r.rachaMarcandoFin, 'record-card-extra')} ${clickMarcando}>${star(r.rachaMarcandoFin)}
+        <div ${rc(r.rachaMarcandoFin, 'record-card-extra')} ${clickMarcando}>${star(r.rachaMarcandoFin)}${punto(r.rachaMarcandoAct, r.rachaMarcandoMax)}
           <div class="record-card-label">⚽ Partidos seguidos marcando</div>
           ${fmtRacha(r.rachaMarcandoMax, r.rachaMarcandoIni, r.rachaMarcandoFin, !!r.rachaMarcandoMax, 'var(--verde)', r.rachaMarcandoAct, 'marcando')}
         </div>
-        <div ${rc(r.rachaVallaFin, 'record-card-extra')} ${clickValla}>${star(r.rachaVallaFin)}
+        <div ${rc(r.rachaVallaFin, 'record-card-extra')} ${clickValla}>${star(r.rachaVallaFin)}${punto(r.rachaVallaAct, r.rachaVallaMax)}
           <div class="record-card-label">🧤 Partidos seguidos sin recibir goles</div>
           ${fmtRacha(r.rachaVallaMax, r.rachaVallaIni, r.rachaVallaFin, !!r.rachaVallaMax, 'var(--celeste)', r.rachaVallaAct, 'valla')}
         </div>
-        <div ${rc(r.rachaRecibiendoFin, 'record-card-extra')} ${clickRecibiendo}>${star(r.rachaRecibiendoFin)}
+        <div ${rc(r.rachaRecibiendoFin, 'record-card-extra')} ${clickRecibiendo}>${star(r.rachaRecibiendoFin)}${punto(r.rachaRecibiendoAct, r.rachaRecibiendoMax)}
           <div class="record-card-label">🥅 Partidos seguidos recibiendo goles</div>
           ${fmtRacha(r.rachaRecibiendoMax, r.rachaRecibiendoIni, r.rachaRecibiendoFin, !!r.rachaRecibiendoMax, 'var(--rojo)', r.rachaRecibiendoAct, 'recibiendo')}
         </div>
