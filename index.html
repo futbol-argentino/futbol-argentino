@@ -4738,7 +4738,7 @@ function calcularRecordsEquipo(id, partidosEquipo) {
   let bufferValla = [], rachaVallaPartidos = [];
   let rachaRecibiendoAct = 0, rachaRecibiendoMax = 0, rachaRecibiendoIni = null, rachaRecibiendoFin = null;
   let bufferRecibiendo = [], rachaRecibiendoPartidos = [];
-  let mejorGoleada = null, peorDerrota = null;
+  let mejorGoleada = null, peorDerrota = null, masGoles = null;
 
   ordenados.forEach(p => {
     const esLocal = p.Local_ID === id;
@@ -4871,6 +4871,8 @@ function calcularRecordsEquipo(id, partidosEquipo) {
 
     // Goleada más grande / peor derrota (solo partidos con resultado normal, no definiciones por penales)
     if (esResultadoNormal(p.Tipo_Definicion)) {
+      const tot = gf + gc;
+      if (tot > 0 && (!masGoles || tot >= masGoles.tot)) masGoles = { tot, dif, p, gf, gc, todas: [p, ...(masGoles && masGoles.tot === tot ? masGoles.todas : [])] };
       if (resultado === 'G' && (!mejorGoleada || dif >= mejorGoleada.dif)) mejorGoleada = { dif, p, gf, gc, todas: [p, ...(mejorGoleada && mejorGoleada.dif === dif ? mejorGoleada.todas : [])] };
       if (resultado === 'P' && (!peorDerrota || dif <= peorDerrota.dif)) peorDerrota = { dif, p, gf, gc, todas: [p, ...(peorDerrota && peorDerrota.dif === dif ? peorDerrota.todas : [])] };
     }
@@ -4909,7 +4911,7 @@ function calcularRecordsEquipo(id, partidosEquipo) {
       singanar: [...bufferSinGanar], marcando: [...bufferMarcando], valla: [...bufferValla], recibiendo: [...bufferRecibiendo]
     },
     ultimoPartido: ordenados.length ? ordenados[ordenados.length - 1] : null,
-    mejorGoleada, peorDerrota
+    mejorGoleada, peorDerrota, masGoles
   };
 }
 
@@ -4950,7 +4952,7 @@ function renderRecordsEquipo(id, r) {
         <div style="font-family:var(--fuente-titulo);font-size:26px;color:${positivo?'var(--verde)':'var(--rojo)'};line-height:1;margin-bottom:6px;">${gf} - ${gc}</div>
         <div style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--texto-2);margin-bottom:4px;">${esc}<span>vs ${rivalNombre}</span></div>
         <div style="font-size:11px;color:var(--texto-3);">${fechaCorta(p.Fecha)}${torneo?' · '+torneo:''}</div>
-        ${rec.todas.length > 1 ? `<div style="font-size:10px;color:var(--celeste);margin-top:8px;">${rec.todas.length} partidos con esta diferencia · Ver todos →</div>` : ''}
+        ${rec.todas.length > 1 ? `<div style="font-size:10px;color:var(--celeste);margin-top:8px;">${rec.todas.length} partidos empatados en este récord · Ver todos →</div>` : ''}
       </div>
     `;
   };
@@ -4961,6 +4963,7 @@ function renderRecordsEquipo(id, r) {
   const star = m => nuevo(m) ? '<span class="act-estrella" title="Se actualizó en la última carga de partidos">★</span>' : '';
   // Racha actual que está en el récord: recuadro y punto verde
   const punto = (act, max) => max && act === max ? '<span class="act-punto" title="Racha vigente"></span>' : '';
+  const clickMasGoles = r.masGoles ? `onclick="verGoleada('masGoles', 0)"` : '';
   const clickInvicta = r.rachaInvictaMax ? `onclick="abrirModalRacha('invicta')"` : '';
   const clickVict = r.rachaVictMax ? `onclick="abrirModalRacha('victorias')"` : '';
   const clickEmpates = r.rachaEmpatesMax ? `onclick="abrirModalRacha('empates')"` : '';
@@ -4992,6 +4995,10 @@ function renderRecordsEquipo(id, r) {
         <div ${rc(r.peorDerrota && r.peorDerrota.p)} ${clickDerrota}>${star(r.peorDerrota && r.peorDerrota.p)}
           <div class="record-card-label">😖 Peor derrota</div>
           ${fmtPartido(r.peorDerrota, false)}
+        </div>
+        <div ${rc(r.masGoles && r.masGoles.p)} ${clickMasGoles}>${star(r.masGoles && r.masGoles.p)}
+          <div class="record-card-label">⚽ Partido con más goles</div>
+          ${fmtPartido(r.masGoles, !!r.masGoles && r.masGoles.dif >= 0)}
         </div>
         <div ${rc(r.rachaEmpatesFin, 'record-card-extra')} ${clickEmpates}>${star(r.rachaEmpatesFin)}${punto(r.rachaEmpatesAct, r.rachaEmpatesMax)}
           <div class="record-card-label">🤝 Racha de empates</div>
@@ -5742,7 +5749,7 @@ function verGoleada(tipo, i) {
   const flecha = (j, signo) => `<button onclick="verGoleada('${tipo}',${j})" ${j < 0 || j >= total ? 'disabled' : ''} style="width:36px;height:36px;border-radius:50%;border:1px solid var(--borde);background:var(--fondo-3);color:var(--texto-1);font-size:20px;cursor:pointer;opacity:${j < 0 || j >= total ? .3 : 1};">${signo}</button>`;
   const puntos = rec.todas.map((_, j) => `<span onclick="verGoleada('${tipo}',${j})" style="display:inline-block;width:8px;height:8px;margin:0 3px;border-radius:50%;cursor:pointer;background:${j === i ? 'var(--oro)' : 'var(--borde)'};"></span>`).join('');
   const nav = document.getElementById('modal-nav-goleada');
-  nav.innerHTML = `${flecha(i - 1, '‹')}<div style="text-align:center;font-size:12px;color:var(--texto-2);">${tipo === 'mejorGoleada' ? 'Mayor goleada' : 'Peor derrota'} · ${i + 1} de ${total}<div style="margin-top:4px;">${puntos}</div></div>${flecha(i + 1, '›')}`;
+  nav.innerHTML = `${flecha(i - 1, '‹')}<div style="text-align:center;font-size:12px;color:var(--texto-2);">${{ mejorGoleada: 'Mayor goleada', peorDerrota: 'Peor derrota', masGoles: 'Más goles' }[tipo]} · ${i + 1} de ${total}<div style="margin-top:4px;">${puntos}</div></div>${flecha(i + 1, '›')}`;
   nav.style.display = 'flex';
   const box = document.getElementById('modal-partido-box');
   if (sentido && box.animate) box.animate([{ transform: `translateX(${sentido * 30}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], 200);
