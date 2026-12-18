@@ -3861,6 +3861,7 @@ let jugadoresData = {}; // nombre → { equipoId → Set(ID_Partido) }
 // El "hasta qué ID llegaba la vez anterior" lo guarda CorteFlechas.json (un archivo de una línea,
 // {"ultimo_id_anterior": 12345}) que actualiza solo el workflow de GitHub en cada subida de
 // Partidos.csv. Si ese archivo no existe todavía, se usa como respaldo el último partido cargado.
+let corteJugadoresArchivo = null; // ultimo_id_anterior_jugadores de CorteFlechas.json (null = no está)
 let corteFlechasArchivo = null; // ultimo_id_anterior leído de CorteFlechas.json (null = no hay archivo)
 let _corteFlechasCache = { n: -1, id: 0 };
 async function cargarCorteFlechas() {
@@ -3870,6 +3871,8 @@ async function cargarCorteFlechas() {
     const j = await res.json();
     const n = parseInt(j && j.ultimo_id_anterior);
     if (!isNaN(n)) { corteFlechasArchivo = n; _corteFlechasCache = { n: -1, id: 0 }; }
+    const nj = parseInt(j && j.ultimo_id_anterior_jugadores);
+    if (!isNaN(nj)) { corteJugadoresArchivo = nj; _corteJugadoresCache = { n: -1, corte: 0, tope: 0 }; }
   } catch (e) { /* sin CorteFlechas.json: se usa el respaldo */ }
 }
 // Devuelve el ID de corte EXCLUSIVO: cuentan para el ranking de "antes" los partidos con ID menor.
@@ -3890,6 +3893,29 @@ function idCorteFlechas() {
   _corteFlechasCache = { n: partidos.length, id: corte };
   return corte;
 }
+// ── Corte propio de JUGADORES y estadísticas que salen de sus datos (goleadores, tarjetas, PJ, hitos) ──
+// La carga de jugadores va más atrasada que la de partidos: hay partidos cargados (con resultado) cuyos
+// jugadores todavía no. Por eso las flechitas y los "+N" de jugadores tienen su propio corte:
+//  · tope  = el último partido que ya tiene jugadores cargados (se detecta solo, mirando la columna Jugadores)
+//  · corte = hasta dónde llegaba la carga de jugadores la vez anterior: "ultimo_id_anterior_jugadores" en
+//            CorteFlechas.json. Si no está, se usa como respaldo el último partido con jugadores.
+// "Antes" = partidos con ID menor al corte; "nuevo" = ID desde el corte hasta el tope.
+let _corteJugadoresCache = { n: -1, corte: 0, tope: 0 };
+function _calcCorteJugadores() {
+  if (_corteJugadoresCache.n === partidos.length) return _corteJugadoresCache;
+  let tope = 0;
+  for (const p of partidos) {
+    if (!esPartidoJugado(p) || !String(p.Jugadores || '').trim()) continue;
+    const id = parseInt(p.ID_Partido);
+    if (!isNaN(id) && id > tope) tope = id;
+  }
+  const corte = corteJugadoresArchivo !== null ? corteJugadoresArchivo + 1 : tope;
+  _corteJugadoresCache = { n: partidos.length, corte, tope };
+  return _corteJugadoresCache;
+}
+function idCorteJugadores() { return _calcCorteJugadores().corte; }
+function esAnteriorAlCorteJugadores(p) { return Number(p.ID_Partido) < idCorteJugadores(); }
+function esNuevoParaJugadores(p) { const id = Number(p.ID_Partido), c = _calcCorteJugadores(); return id >= c.corte && id <= c.tope; }
 // Un partido es "anterior" (cuenta para el ranking de ANTES) si su ID es menor al corte.
 function esAnteriorAlCorteFlechas(p) { return Number(p.ID_Partido) < idCorteFlechas(); }
 let equiposArr = [], temporadasArr = [];
@@ -7626,7 +7652,7 @@ function filaJugador(i, nombre, nac, cols, equiposIds, resaltado, cambioPosicion
 // filtros que la tabla (equipo, rival, año), así siempre es coherente con el número que se ve.
 function calcularDeltasActualizacion(listaNuevos, equipoId, rivalId) {
   const d = { goleadores:{}, gc:{}, amonestados:{}, expulsados:{}, pj:{}, doblete:{}, hattrick:{}, poker:{}, repoker:{}, doblehattrick:{}, siete:{} };
-  if (!listaNuevos.length || !partidos.some(esAnteriorAlCorteFlechas)) return d; // sin "antes" no hay comparación
+  if (!listaNuevos.length || !partidos.some(esAnteriorAlCorteJugadores)) return d; // sin "antes" no hay comparación
   listaNuevos.forEach(p => {
     if (!esPartidoJugado(p)) return;
     if (equipoId && p.Local_ID !== equipoId && p.Visitante_ID !== equipoId) return;
@@ -7817,7 +7843,7 @@ function renderTablaStat(tipo) {
 // solo los partidos que ya estaban cargados en la actualización anterior (ver idCorteFlechas) — el estado "antes".
 function calcularPosicionesAntes(equipoId, filtroNac) {
   const resultado = { goleadores:{}, gc:{}, amonestados:{}, expulsados:{}, pj:{}, doblete:{}, hattrick:{}, poker:{}, repoker:{}, doblehattrick:{}, siete:{} };
-  const partidosAntes = partidos.filter(esAnteriorAlCorteFlechas);
+  const partidosAntes = partidos.filter(esAnteriorAlCorteJugadores);
   if (!partidosAntes.length) return resultado;
 
   // PJ primero, porque ahora es el criterio de desempate del resto de las tablas
@@ -7999,7 +8025,7 @@ function renderEstadisticas() {
   // Posiciones de cada tabla ANTES del último partido cargado, para mostrar cuánto subió/bajó
   // cada jugador con ese partido (mismo resultado para cualquier visitante).
   datosStats.posAntes = calcularPosicionesAntes(equipoId, filtroNac);
-  datosStats.deltasAct = calcularDeltasActualizacion(partidosBase.filter(p => !esAnteriorAlCorteFlechas(p)), equipoId, rivalId);
+  datosStats.deltasAct = calcularDeltasActualizacion(partidosBase.filter(esNuevoParaJugadores), equipoId, rivalId);
 
   // Buscar todas las apariciones del jugador buscado en cada tabla (ya con los datos completos
   // y sin excluir a nadie), y saltar automáticamente cada tabla a la página donde aparece.
@@ -8325,7 +8351,9 @@ function calcularNovedadesActualizacion() {
   const nuevosL = jugados.filter(p => !esAnteriorAlCorteFlechas(p));
   if (!antesL.length || !nuevosL.length) return { vacio: true, hayBase: antesL.length > 0 };
 
-  const A = _novAgregar(antesL), B = _novAgregar(jugados), N = _novAgregar(nuevosL);
+  // Los datos de jugadores (goles, tarjetas, PJ, hitos, debuts) usan el corte de jugadores
+  const antesJ = jugados.filter(esAnteriorAlCorteJugadores), nuevosJ = jugados.filter(esNuevoParaJugadores);
+  const A = _novAgregar(antesJ), B = _novAgregar(antesJ.concat(nuevosJ)), N = _novAgregar(nuevosJ);
   const nom = k => B.nombres[k] || N.nombres[k] || A.nombres[k] || k;
   const item = k => ({ clave: k, nombre: nom(k), nac: B.nac[k] || '' });
 
@@ -9027,7 +9055,7 @@ function renderNovedadesActualizacion() {
   const cont = document.getElementById('stats-vista-novedades');
   if (!cont) return;
   if (!partidos.length) { cont.innerHTML = '<div class="nov-vacio" style="padding:24px;">Cargando datos…</div>'; return; }
-  const key = partidos.length + '|' + idCorteFlechas() + '|' + (corteFlechasArchivo === null ? 'r' : 'a');
+  const key = partidos.length + '|' + idCorteFlechas() + '|' + idCorteJugadores() + '|' + (corteFlechasArchivo === null ? 'r' : 'a');
   if (_novCache.key !== key) _novCache = { key, data: calcularNovedadesActualizacion() };
   const nov = _novCache.data;
 
