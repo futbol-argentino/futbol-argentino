@@ -15614,9 +15614,11 @@ function filaRankingEstadioEquipoPJ(i, id, pj, cambio) {
 // pero usando solo los partidos anteriores al último partido cargado (el "antes" automático).
 function posicionesAntesEstadio(partidosJugados) {
   const antes = partidosJugados.filter(esAnteriorAlCorteFlechas);
+  // Los rankings de jugadores usan el corte propio de jugadores (su carga va más atrasada que la de partidos)
+  const antesJug = partidosJugados.filter(esAnteriorAlCorteJugadores);
   const pos = { pj: {}, goleadores: {}, equiposPJ: {}, equiposGoles: {}, equiposGanados: {} };
-  partidosJugadosPorJugadorEnPartidos(antes).forEach(([nombre], idx) => { pos.pj[nombre] = idx + 1; });
-  golesPorJugadorEnPartidos(antes).forEach(([nombre], idx) => { pos.goleadores[nombre] = idx + 1; });
+  partidosJugadosPorJugadorEnPartidos(antesJug).forEach(([nombre], idx) => { pos.pj[nombre] = idx + 1; });
+  golesPorJugadorEnPartidos(antesJug).forEach(([nombre], idx) => { pos.goleadores[nombre] = idx + 1; });
   partidosJugadosPorEquipoEnPartidos(antes).forEach(([id], idx) => { pos.equiposPJ[id] = idx + 1; });
   golesPorEquipoEnPartidos(antes).forEach(([id], idx) => { pos.equiposGoles[id] = idx + 1; });
   partidosGanadosPorEquipoEnPartidos(antes).forEach(([id], idx) => { pos.equiposGanados[id] = idx + 1; });
