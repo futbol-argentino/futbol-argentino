@@ -11999,7 +11999,10 @@ const _RX_PROMO_ANY_ORIG = /^promoci[oó]n con (?:(?:el|la|los|las)\s+)?(.+?)(\s
 // Formato con guion: "Promocion Primera B Nacional-Primera B Metropolitana" (nombra los dos torneos; opcional Ida/Vuelta al final)
 const _RX_PROMO_GUION = /^promocion (?!por\s)([^-–]+?)\s*[-–]\s*(.+?)(\s+(?:ida|vuelta))?\s*$/;
 const _RX_PROMO_SIMPLE = /^promocion( ida| vuelta)?$/; // "Promoción Ida/Vuelta" a secas (promoción de Primera con la B Nacional)
-function esFasePromoInterdiv(f) { const n = _normFasePromo(f); return _RX_PROMO_ANY.test(n) || _RX_PROMO_GUION.test(n) || _RX_PROMO_SIMPLE.test(n); }
+// Fases que NO son una promoción pero las juega un equipo de cada torneo: conservan su nombre
+// y no cuentan como participación en la división del otro. Si aparece otra, se agrega acá.
+const _RX_FASE_CRUZADA = /^(fase )?tercer ascenso final( ida| vuelta)?$/;
+function esFasePromoInterdiv(f) { const n = _normFasePromo(f); return _RX_FASE_CRUZADA.test(n) || _RX_PROMO_ANY.test(n) || _RX_PROMO_GUION.test(n) || _RX_PROMO_SIMPLE.test(n); }
 // Fases de promoción que no cuentan para las estadísticas del torneo (las de siempre + las interdivisionales)
 function esFasePromoExcluida(f) { return ['promocion ida','promocion vuelta'].includes(_normFasePromo(f)) || esFasePromoInterdiv(f); }
 // Para un partido de promoción entre categorías, devuelve la temporada "propia" de un equipo: aquella (Primera C o
