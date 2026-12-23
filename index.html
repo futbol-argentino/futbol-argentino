@@ -9051,7 +9051,185 @@ function textoNovedadesActualizacion(nov) {
   return L.join('\n');
 }
 
+// ── DETECTOR DE POSIBLES ERRORES DE CARGA (Estadísticas > Novedades) ──
+// Solo señala filas sospechosas: no modifica ningún dato.
+const DET_POCOS = 3;    // hasta cuántos partidos en un torneo se considera "muy pocos"
+const DET_LIGA = 5;     // mediana mínima de partidos por equipo para tratar un torneo como liga (no copa)
+const DET_MAX_GOLES = 12;
+let _detAlcance = 'ultima', _detTexto = '';
+
+function _detNorm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function _detDist(a, b) {
+  let fila = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const n = [i];
+    for (let j = 1; j <= b.length; j++) n[j] = Math.min(fila[j] + 1, n[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    fila = n;
+  }
+  return fila[b.length];
+}
+function _detParecido(a, b) {
+  const x = _detNorm(a), y = _detNorm(b);
+  if (!x || !y) return false;
+  if (x === y || _detDist(x, y) <= 2) return true;
+  const comunes = /^(club|atletico|atl|deportivo|dep|social|sportivo|juventud|union|central|san|santa|de|del|la|el|y|fc|ca|cd|csd)$/;
+  const px = x.split(' ').filter(w => w.length > 2 && !comunes.test(w));
+  return y.split(' ').some(w => px.includes(w));
+}
+
+function detectarErroresCarga(alcance) {
+  const revisar = new Set(alcance === 'todo' ? partidos : partidos.filter(p => !esAnteriorAlCorteFlechas(p)));
+  const eq = id => equipos[id] || ('ID ' + (id || 'vacío'));
+  const temps = {}; temporadasArr.forEach(t => temps[t.ID_Temporada] = t);
+  const anioT = {};
+  const anioDe = id => (id in anioT) ? anioT[id] : (anioT[id] = temps[id] ? obtenerAnioTemporada(temps[id]) : null);
+  const tor = id => temporadas[id] || ('Temporada ' + (id || 'vacía'));
+  const desc = p => `${p.Fecha ? p.Fecha.split('T')[0] : 'sin fecha'} · ${eq(p.Local_ID)} ${p.Goles_Local}-${p.Goles_Visitante} ${eq(p.Visitante_ID)} · ${tor(p.ID_Temporada)}${p.Numero_Fecha ? ' · fecha ' + p.Numero_Fecha : ''} · ID ${p.ID_Partido}`;
+  const out = [], vistos = new Set();
+  const add = (cat, grave, titulo, lista) => {
+    if (!lista.some(p => revisar.has(p))) return;
+    const k = cat + titulo + lista.map(p => p.ID_Partido).join();
+    if (vistos.has(k)) return;
+    vistos.add(k);
+    out.push({ cat, grave, titulo, filas: lista.slice(0, 6).map(desc) });
+  };
+  const sumar = (m, k, p) => { (m.get(k) || m.set(k, []).get(k)).push(p); };
+
+  const porId = new Map(), porDia = new Map(), porJornada = new Map(), porCruce = new Map();
+  const porTorneo = new Map(), totalEquipo = new Map();
+  const hoy = hoyISOLocal();
+
+  partidos.forEach(p => {
+    const l = p.Local_ID, v = p.Visitante_ID, t = p.ID_Temporada;
+    const iso = normalizarFechaISO(p.Fecha);
+    sumar(porId, p.ID_Partido, p);
+    if (l && l === v) add('Equipo contra sí mismo', true, eq(l), [p]);
+    [l, v].forEach((id, i) => {
+      if (!equipos[id]) add('Equipo inexistente', true, `${i ? 'Visitante' : 'Local'}: ID "${id || ''}" no está en Equipos.csv`, [p]);
+      if (!id) return;
+      sumar(totalEquipo, id, p);
+      if (iso) sumar(porDia, id + '|' + iso, p);
+      if (p.Numero_Fecha && (!p.Fase || _detNorm(p.Fase) === 'fase regular')) sumar(porJornada, `${id}|${t}|${p.Fase}|${p.Numero_Fecha}`, p);
+      if (!esFasePromoInterdiv(p.Fase)) {
+        const m = porTorneo.get(t) || porTorneo.set(t, new Map()).get(t);
+        sumar(m, id, p);
+      }
+    });
+    if (p.Numero_Fecha || iso) sumar(porCruce, `${t}|${l}|${v}|${p.Fase}|${p.Numero_Fecha || iso}`, p);
+    if (!temps[t]) add('Torneo inexistente', true, `ID_Temporada "${t || ''}" no está en TEMPORADAS.csv`, [p]);
+
+    // Fechas
+    if (!iso) add('Fechas', false, 'Partido sin fecha', [p]);
+    else {
+      const d = new Date(iso + 'T00:00:00Z');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || isNaN(d) || d.toISOString().slice(0, 10) !== iso) add('Fechas', true, 'Fecha imposible o mal escrita', [p]);
+      else {
+        const a = anioDe(t), ap = +iso.slice(0, 4);
+        if (a && Math.abs(a - ap) > 1) add('Fechas', false, `Año ${ap} en un torneo de ${a}`, [p]);
+        if (iso > hoy && esPartidoJugado(p)) add('Fechas', true, 'Fecha futura con resultado', [p]);
+        if (iso < hoy && !esPartidoJugado(p) && alcance !== 'todo') add('Resultados', false, 'Partido pasado sin resultado', [p]);
+      }
+    }
+
+    // Resultados y goleadores
+    const g = [p.Goles_Local, p.Goles_Visitante].map(x => String(x == null ? '' : x).trim());
+    if (!g[0] !== !g[1]) add('Resultados', true, 'Falta el gol de uno de los dos equipos', [p]);
+    else if (g[0]) {
+      if (g.some(x => !/^\d+$/.test(x))) add('Resultados', true, 'Resultado que no es un número', [p]);
+      else {
+        if (g.some(x => +x > DET_MAX_GOLES)) add('Resultados', false, 'Cantidad de goles muy alta', [p]);
+        if (p.Goleadores) p.Goleadores.split('/').slice(0, 2).forEach((parte, i) => {
+          const n = parte.split('-').map(s => s.trim()).filter(s => s && s.toLowerCase() !== 'ninguno').length;
+          if (n > +g[i]) add('Goleadores', true, `${eq(i ? v : l)}: ${n} goleadores cargados para ${g[i]} goles`, [p]);
+        });
+      }
+    }
+    if (p.Jugadores && revisar.has(p)) {
+      const n = _novAgregar([p]);
+      Object.keys(n.pj).filter(k => n.pj[k] > 1).forEach(k => add('Jugadores', false, `${n.nombres[k]} figura ${n.pj[k]} veces en el mismo partido`, [p]));
+    }
+  });
+
+  porId.forEach((ps, id) => { if (ps.length > 1) add('Partidos duplicados', true, `ID_Partido ${id} repetido`, ps); });
+  porCruce.forEach(ps => { if (ps.length > 1) add('Partidos duplicados', true, `${eq(ps[0].Local_ID)} vs ${eq(ps[0].Visitante_ID)} cargado ${ps.length} veces`, ps); });
+  porDia.forEach((ps, k) => { if (ps.length > 1) add('Dos partidos el mismo día', true, eq(k.split('|')[0]), ps); });
+  porJornada.forEach((ps, k) => { if (ps.length > 1) add('Dos veces en la misma fecha del torneo', false, eq(k.split('|')[0]), ps); });
+
+  // Equipos con muy pocos partidos dentro de una liga, y división por año
+  const divAnio = new Map();
+  porTorneo.forEach((m, t) => {
+    const cant = [...m.values()].map(x => x.length).sort((a, b) => a - b);
+    const liga = cant[Math.floor(cant.length / 2)] >= DET_LIGA;
+    const T = temps[t];
+    if (!liga || !T) return;
+    m.forEach((ps, id) => {
+      if (ps.length <= DET_POCOS) {
+        const sug = [...m.keys()].filter(o => o !== id && _detParecido(eq(o), eq(id))).slice(0, 3).map(eq);
+        add('Equipos con muy pocos partidos', false, `${eq(id)} juega solo ${ps.length} en ${tor(t)}${sug.length ? ' · ¿será ' + sug.join(' o ') + '?' : ''}`, ps);
+      }
+      if (_esTempSecundariaPromo(T) || !T.Division || /copa|femenin|reserva|amistos|internacional/.test(_detNorm(T.Division))) return;
+      const a = anioDe(t);
+      if (!a) return;
+      const k = id + '|' + a;
+      const d = divAnio.get(k) || divAnio.set(k, new Map()).get(k);
+      const div = T.Division.trim();
+      d.set(div, (d.get(div) || []).concat(ps));
+    });
+  });
+  divAnio.forEach((d, k) => {
+    if (d.size < 2) return;
+    const [id, a] = k.split('|');
+    const grupos = [...d].sort((x, y) => x[1].length - y[1].length);
+    // primero los de la división con menos partidos (la más sospechosa); 3 de cada una
+    add('Dos divisiones en el mismo año', false, `${eq(id)} en ${a}: ${grupos.map(([n, ps]) => `${n} (${ps.length})`).join(' y ')}`,
+      grupos.slice(0, 2).flatMap(([, ps]) => [...ps].sort((x, y) => revisar.has(y) - revisar.has(x)).slice(0, 3)));
+  });
+
+  // Equipos que casi no existen en toda la base (posible alta equivocada)
+  totalEquipo.forEach((ps, id) => {
+    if (ps.length > DET_POCOS || !equipos[id]) return;
+    const sug = [...totalEquipo].filter(([o, x]) => o !== id && x.length > DET_POCOS && _detParecido(eq(o), eq(id))).slice(0, 3).map(([o]) => eq(o));
+    add('Equipos con muy pocos partidos', false, `${eq(id)} tiene solo ${ps.length} en toda la base${sug.length ? ' · ¿será ' + sug.join(' o ') + '?' : ''}`, ps);
+  });
+
+  return { errores: out, revisados: revisar.size };
+}
+
+function renderDetectorErrores(alcance) {
+  const cont = document.getElementById('stats-vista-novedades');
+  if (!cont || !partidos.length) return;
+  if (alcance) _detAlcance = alcance;
+  let box = document.getElementById('det-errores');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'det-errores'; box.className = 'nov-card'; box.style.marginBottom = '16px';
+    cont.prepend(box);
+  }
+  const r = detectarErroresCarga(_detAlcance);
+  const graves = r.errores.filter(e => e.grave).length;
+  const cats = new Map();
+  r.errores.sort((a, b) => b.grave - a.grave).forEach(e => (cats.get(e.cat) || cats.set(e.cat, []).get(e.cat)).push(e));
+  _detTexto = r.errores.map(e => `[${e.grave ? 'ERROR' : 'REVISAR'}] ${e.cat}: ${e.titulo}\n   ${e.filas.join('\n   ')}`).join('\n');
+  const btn = (v, t) => `<button class="pag-btn" aria-pressed="${_detAlcance === v}" style="padding:6px 12px;font-size:12px;${_detAlcance === v ? 'border-color:var(--verde);color:var(--verde);' : ''}" onclick="renderDetectorErrores('${v}')">${t}</button>`;
+  box.innerHTML = `<h3>🔎 Detector de posibles errores</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${btn('ultima', 'Última carga')}${btn('todo', 'Toda la base')}${r.errores.length ? '<button class="pag-btn" style="padding:6px 12px;font-size:12px;" onclick="copiarErroresCarga(this)">📋 Copiar lista</button>' : ''}</div>
+    <div class="nov-sub" style="margin-bottom:8px;">${r.revisados} partidos revisados · <span style="color:var(--rojo);">${graves} errores probables</span> · <span style="color:var(--amarillo);">${r.errores.length - graves} para revisar</span></div>`
+    + (r.errores.length ? [...cats].map(([c, L]) => `<details style="border-top:1px solid var(--borde);padding:8px 0;">
+      <summary style="cursor:pointer;font-size:13px;color:var(--texto-1);">${L.some(e => e.grave) ? '🔴' : '🟡'} <b>${_novEsc(c)}</b> (${L.length})</summary>
+      <ul class="nov-lista" style="margin-top:8px;">${L.slice(0, 100).map(e => `<li style="display:block;"><b>${e.grave ? '🔴' : '🟡'} ${_novEsc(e.titulo)}</b>${e.filas.map(f => `<div class="nov-sub">${_novEsc(f)}</div>`).join('')}</li>`).join('')}${L.length > 100 ? `<li class="nov-sub">y ${L.length - 100} más (usá "Copiar lista")</li>` : ''}</ul></details>`).join('')
+      : '<div class="nov-vacio">No se encontraron errores.</div>');
+}
+
+function copiarErroresCarga(b) {
+  navigator.clipboard.writeText(_detTexto).then(() => b.textContent = '✅ Copiado', () => b.textContent = 'No se pudo copiar');
+}
+
 function renderNovedadesActualizacion() {
+  try { _renderNovedadesResumen(); }
+  finally { try { renderDetectorErrores(); } catch (e) { console.error('Detector de errores:', e); } }
+}
+
+function _renderNovedadesResumen() {
   const cont = document.getElementById('stats-vista-novedades');
   if (!cont) return;
   if (!partidos.length) { cont.innerHTML = '<div class="nov-vacio" style="padding:24px;">Cargando datos…</div>'; return; }
