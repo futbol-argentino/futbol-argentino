@@ -1554,6 +1554,16 @@ body:has(#modal.visible){overflow:hidden}
   #modal #modal-escudo-local,#modal #modal-escudo-visita{width:96px !important;height:96px !important}
   #modal .modal-resultado-num{font-size:72px;white-space:nowrap}
 }
+#modal .ficha-barra{justify-content:center;min-height:56px}
+#modal .ficha-volver{position:absolute;left:clamp(12px,3vw,40px)}
+#modal .modal-equipos{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:16px}
+#modal .modal-equipos span:first-child{text-align:right}
+#modal .modal-equipos span:last-child{text-align:left}
+@media (max-width:700px){
+  #modal .ficha-barra{flex-direction:column;align-items:stretch}
+  #modal .ficha-volver{position:static;align-self:flex-start}
+  #modal .modal-equipos{flex:none;column-gap:8px}
+}
 </style>
 </head>
 <body>
@@ -5842,7 +5852,10 @@ function verPartido(id) {
   const torneo = temporadas[p.ID_Temporada]||p.Fase||'';
   const fecha = p.Fecha ? p.Fecha.split('T')[0] : '';
 
-  document.getElementById('modal-titulo').textContent = local+' vs '+visita;
+  // Título en 3 partes para que el "vs" quede alineado con el guión del resultado
+  document.getElementById('modal-titulo').replaceChildren(...[local, 'vs', visita].map(t => {
+    const s = document.createElement('span'); s.textContent = t; return s;
+  }));
   const elResultado = document.getElementById('modal-resultado');
   if (esPartidoJugado(p)) {
     elResultado.textContent = p.Goles_Local+' - '+p.Goles_Visitante;
@@ -5959,8 +5972,10 @@ function verPartido(id) {
     document.getElementById('modal-'+campo+'-visita-label').textContent = visita;
     document.getElementById('modal-'+campo+'-local').innerHTML = renderLista(localItems);
     document.getElementById('modal-'+campo+'-visita').innerHTML = renderLista(visitaItems);
-    document.getElementById('modal-'+campo).style.display = 'none';
-    document.getElementById('arrow-'+campo).style.transform = 'rotate(0deg)';
+    // Goleadores viene abierto si hay al menos un gol cargado; el resto, cerrado
+    const abierto = campo === 'goleadores' && [...localItems, ...visitaItems].some(x => x !== 'Ninguno');
+    document.getElementById('modal-'+campo).style.display = abierto ? 'block' : 'none';
+    document.getElementById('arrow-'+campo).style.transform = abierto ? 'rotate(180deg)' : 'rotate(0deg)';
   });
 
   // Alineaciones
