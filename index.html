@@ -1517,6 +1517,28 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .vista-btn{font-family:var(--fuente-cuerpo);font-size:12px;font-weight:700;padding:5px 12px;border-radius:6px;border:none;cursor:pointer;background:transparent;color:var(--texto-2);transition:var(--trans)}
 .vista-btn:hover{background:var(--fondo-3);color:var(--texto-1)}
 .vista-btn.activo,.vista-btn.activo:hover{background:var(--azul);color:#0a0a23}
+
+/* ── FICHA JUGADOR A PANTALLA COMPLETA (prueba piloto) ── */
+body:has(#modal-jugador.visible){overflow:hidden}
+#modal-jugador{display:none;padding:0;background:var(--fondo);backdrop-filter:none;overflow-y:auto}
+#modal-jugador.visible{display:block}
+#modal-jugador .modal-box{max-width:none !important;width:100%;min-height:100%;max-height:none;overflow:visible;padding:0 !important;border:0;border-radius:0;box-shadow:none;background:var(--fondo)}
+#modal-jugador .modal-box::before{display:none}
+.ficha-barra{position:sticky;top:0;z-index:5;background:var(--fondo-2);border-bottom:1px solid var(--borde-activo);padding:10px clamp(12px,3vw,40px)}
+.ficha-volver{background:var(--fondo-3);border:1px solid var(--borde);border-radius:10px;color:var(--texto-1);font:600 14px var(--fuente-cuerpo);padding:9px 16px;cursor:pointer}
+.ficha-volver:hover{border-color:var(--borde-hover)}
+.ficha-layout{padding:20px clamp(12px,3vw,40px) 40px}
+.ficha-lateral,.ficha-principal{min-width:0}
+@media (min-width:1000px){
+  .ficha-layout{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:32px;align-items:start}
+  #modal-jugador .ficha-lateral{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
+  #modal-jugador .ficha-header{flex-direction:column;align-items:center;text-align:center;margin-bottom:20px}
+  #modal-jugador .ficha-info{flex:none;width:100%}
+  #modal-jugador .ficha-nombre-row,#modal-jugador #ficha-fotos-equipos{justify-content:center}
+  #modal-jugador #ficha-foto{width:240px;height:240px}
+  #modal-jugador .ficha-stats-grid{grid-template-columns:repeat(3,1fr);margin-bottom:0}
+  #modal-jugador .ficha-principal>div:first-child{margin-top:0 !important}
+}
 </style>
 </head>
 <body>
@@ -2998,12 +3020,13 @@ header::after{animation:none;height:4px;background:var(--azul)}
   </div>
 </div>
 
-<div class="modal-overlay" id="modal-jugador" onclick="cerrarFichaJugador()">
-  <div class="modal-box" onclick="event.stopPropagation()">
-    <div class="modal-top">
-      <div></div>
-      <button class="modal-cerrar" onclick="cerrarFichaJugador()">✕</button>
+<div class="modal-overlay" id="modal-jugador">
+  <div class="modal-box">
+    <div class="ficha-barra">
+      <button class="ficha-volver" onclick="cerrarFichaJugador()">← Volver</button>
     </div>
+    <div class="ficha-layout">
+    <aside class="ficha-lateral">
     <!-- Header: foto + info -->
     <div class="ficha-header">
       <div class="ficha-foto-wrap">
@@ -3023,6 +3046,8 @@ header::after{animation:none;height:4px;background:var(--azul)}
     </div>
     <!-- Stats globales (siempre visibles) -->
     <div class="ficha-stats-grid" id="ficha-stats"></div>
+    </aside>
+    <div class="ficha-principal">
 
     <!-- Tabs internos de la ficha -->
     <div style="display:flex;gap:6px;margin:16px 0 14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
@@ -3163,6 +3188,8 @@ header::after{animation:none;height:4px;background:var(--azul)}
       </div>
     </div>
 
+    </div>
+  </div>
     </div>
   </div>
 </div>
@@ -10448,6 +10475,7 @@ function verFichaJugador(nombre, nacionalidadBuscada, desambiguadorBuscado) {
 
   traerModalAlFrente('modal-jugador');
   document.getElementById('modal-jugador').classList.add('visible');
+  document.getElementById('modal-jugador').scrollTop = 0;
 }
 
 function cerrarFichaJugador() {
