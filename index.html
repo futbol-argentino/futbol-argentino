@@ -1549,10 +1549,10 @@ body:has(#modal.visible){overflow:hidden}
 #modal .ficha-barra{display:flex;align-items:center;gap:12px}
 #modal .modal-equipos{flex:1;min-width:0;padding:0}
 #modal #modal-nav-goleada{margin:14px clamp(12px,3vw,40px) 0 !important}
+#modal .partido-cuerpo{padding:24px clamp(12px,3vw,40px) 40px}
 @media (min-width:1000px){
-  #modal .ficha-lateral{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto;background:var(--fondo-2);border:1px solid var(--borde);border-radius:16px;padding:28px 16px}
-  #modal #modal-escudo-local,#modal #modal-escudo-visita{width:80px !important;height:80px !important}
-  #modal .modal-resultado-num{font-size:64px;white-space:nowrap}
+  #modal #modal-escudo-local,#modal #modal-escudo-visita{width:96px !important;height:96px !important}
+  #modal .modal-resultado-num{font-size:72px;white-space:nowrap}
 }
 </style>
 </head>
@@ -3356,8 +3356,7 @@ body:has(#modal.visible){overflow:hidden}
     </div>
     <div id="modal-nav-goleada" style="display:none;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;"></div>
 
-    <div class="ficha-layout">
-    <aside class="ficha-lateral">
+    <div class="partido-cuerpo">
     <!-- ESCUDOS + RESULTADO -->
     <div style="display:flex; align-items:center; justify-content:center; gap:20px; margin-bottom:6px;">
       <img id="modal-escudo-local" src="" alt="" style="width:56px;height:56px;object-fit:contain;cursor:pointer;" onerror="this.style.display='none'">
@@ -3368,10 +3367,7 @@ body:has(#modal.visible){overflow:hidden}
       <img id="modal-escudo-visita" src="" alt="" style="width:56px;height:56px;object-fit:contain;cursor:pointer;" onerror="this.style.display='none'">
     </div>
     <div class="modal-fecha-txt" id="modal-fecha"></div>
-    <div style="text-align:center;margin:8px 0 2px;"><button class="cl-btn" onclick="igAbrirPartido()">📸 Crear imagen</button></div>
 
-    </aside>
-    <div class="ficha-principal">
     <div class="modal-grid">
       <div class="modal-dato"><div class="modal-dato-label">Torneo</div><div class="modal-dato-valor" id="modal-torneo"></div></div>
       <div class="modal-dato"><div class="modal-dato-label">Fase</div><div class="modal-dato-valor" id="modal-fase"></div></div>
@@ -3501,7 +3497,6 @@ body:has(#modal.visible){overflow:hidden}
         <div id="modal-notas" class="modal-desplegable-contenido" style="color:var(--celeste-claro);font-style:italic;line-height:1.6;"></div>
       </div>
 
-    </div>
     </div>
     </div>
   </div>
