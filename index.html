@@ -1519,11 +1519,11 @@ header::after{animation:none;height:4px;background:var(--azul)}
 .vista-btn.activo,.vista-btn.activo:hover{background:var(--azul);color:#0a0a23}
 
 /* ── FICHA JUGADOR A PANTALLA COMPLETA (prueba piloto) ── */
-body:has(#modal-jugador.visible){overflow:hidden}
-#modal-jugador{display:none;padding:0;background:var(--fondo);backdrop-filter:none;overflow-y:auto}
-#modal-jugador.visible{display:block}
-#modal-jugador .modal-box{max-width:none !important;width:100%;min-height:100%;max-height:none;overflow:visible;padding:0 !important;border:0;border-radius:0;box-shadow:none;background:var(--fondo)}
-#modal-jugador .modal-box::before{display:none}
+body:has(:is(#modal-jugador,#modal-dt,#modal-arbitro).visible){overflow:hidden}
+:is(#modal-jugador,#modal-dt,#modal-arbitro){display:none;padding:0;background:var(--fondo);backdrop-filter:none;overflow-y:auto}
+:is(#modal-jugador,#modal-dt,#modal-arbitro).visible{display:block}
+:is(#modal-jugador,#modal-dt,#modal-arbitro) .modal-box{max-width:none !important;width:100%;min-height:100%;max-height:none;overflow:visible;padding:0 !important;border:0;border-radius:0;box-shadow:none;background:var(--fondo)}
+:is(#modal-jugador,#modal-dt,#modal-arbitro) .modal-box::before{display:none}
 .ficha-barra{position:sticky;top:0;z-index:5;background:var(--fondo-2);border-bottom:1px solid var(--borde-activo);padding:10px clamp(12px,3vw,40px)}
 .ficha-volver{background:var(--fondo-3);border:1px solid var(--borde);border-radius:10px;color:var(--texto-1);font:600 14px var(--fuente-cuerpo);padding:9px 16px;cursor:pointer}
 .ficha-volver:hover{border-color:var(--borde-hover)}
@@ -1531,13 +1531,13 @@ body:has(#modal-jugador.visible){overflow:hidden}
 .ficha-lateral,.ficha-principal{min-width:0}
 @media (min-width:1000px){
   .ficha-layout{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:32px;align-items:start}
-  #modal-jugador .ficha-lateral{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
-  #modal-jugador .ficha-header{flex-direction:column;align-items:center;text-align:center;margin-bottom:20px}
-  #modal-jugador .ficha-info{flex:none;width:100%}
-  #modal-jugador .ficha-nombre-row,#modal-jugador #ficha-fotos-equipos{justify-content:center}
-  #modal-jugador #ficha-foto{width:240px;height:240px}
-  #modal-jugador .ficha-stats-grid{grid-template-columns:repeat(3,1fr);margin-bottom:0}
-  #modal-jugador .ficha-principal>div:first-child{margin-top:0 !important}
+  :is(#modal-jugador,#modal-dt,#modal-arbitro) .ficha-lateral{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
+  :is(#modal-jugador,#modal-dt,#modal-arbitro) .ficha-header{flex-direction:column;align-items:center;text-align:center;margin-bottom:20px}
+  :is(#modal-jugador,#modal-dt,#modal-arbitro) .ficha-info{flex:none;width:100%}
+  :is(#modal-jugador,#modal-dt,#modal-arbitro) .ficha-nombre-row,:is(#modal-jugador,#modal-dt,#modal-arbitro) :is(#ficha-fotos-equipos,#dt-fotos-equipos,#arbitro-resumen-tarjetas){justify-content:center}
+  :is(#modal-jugador,#modal-dt,#modal-arbitro) :is(#ficha-foto,#dt-foto,#arbitro-foto){width:240px;height:240px}
+  :is(#modal-jugador,#modal-dt,#modal-arbitro) .ficha-stats-grid{grid-template-columns:repeat(3,1fr);margin-bottom:0}
+  :is(#modal-jugador,#modal-dt,#modal-arbitro) .ficha-principal>div:first-child{margin-top:0 !important}
 }
 
 /* ── FICHA PARTIDO A PANTALLA COMPLETA ── */
@@ -3220,12 +3220,13 @@ body:has(#modal.visible){overflow:hidden}
 </div>
 
 <!-- MODAL FICHA DT -->
-<div class="modal-overlay" id="modal-dt" onclick="cerrarFichaDT()">
-  <div class="modal-box" onclick="event.stopPropagation()">
-    <div class="modal-top">
-      <div></div>
-      <button class="modal-cerrar" onclick="cerrarFichaDT()">✕</button>
+<div class="modal-overlay" id="modal-dt">
+  <div class="modal-box">
+    <div class="ficha-barra">
+      <button class="ficha-volver" onclick="cerrarFichaDT()">← Volver</button>
     </div>
+    <div class="ficha-layout">
+    <aside class="ficha-lateral">
     <div class="ficha-header">
       <div class="ficha-foto-wrap">
         <img id="dt-foto" src="" alt="" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22><rect width=%22180%22 height=%22180%22 fill=%22%230D1628%22 rx=%2216%22/><text x=%2290%22 y=%22105%22 font-size=%2264%22 text-anchor=%22middle%22>🧑‍💼</text></svg>'">
@@ -3243,6 +3244,8 @@ body:has(#modal.visible){overflow:hidden}
       </div>
     </div>
     <div id="dt-primer-ultimo" style="display:flex;gap:20px;flex-wrap:wrap;margin:14px 0 4px;font-size:12px;color:var(--texto-3);"></div>
+    </aside>
+    <div class="ficha-principal">
     <div class="ficha-seccion-titulo">Partidos dirigidos</div>
     <div class="tabla-scroll scroll-forzado">
       <table style="width:100%;border-collapse:collapse;min-width:340px;">
@@ -3283,15 +3286,18 @@ body:has(#modal.visible){overflow:hidden}
     </div>
     <div id="dt-jugadores-goles" style="display:none;margin-top:8px;"></div>
   </div>
+    </div>
+  </div>
 </div>
 
 <!-- FICHA ÁRBITRO -->
-<div class="modal-overlay" id="modal-arbitro" onclick="cerrarFichaArbitro()">
-  <div class="modal-box" onclick="event.stopPropagation()">
-    <div class="modal-top">
-      <div></div>
-      <button class="modal-cerrar" onclick="cerrarFichaArbitro()">✕</button>
+<div class="modal-overlay" id="modal-arbitro">
+  <div class="modal-box">
+    <div class="ficha-barra">
+      <button class="ficha-volver" onclick="cerrarFichaArbitro()">← Volver</button>
     </div>
+    <div class="ficha-layout">
+    <aside class="ficha-lateral">
     <div class="ficha-header">
       <div class="ficha-foto-wrap">
         <img id="arbitro-foto" src="" alt="" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22><rect width=%22180%22 height=%22180%22 fill=%22%230D1628%22 rx=%2216%22/><text x=%2290%22 y=%22105%22 font-size=%2264%22 text-anchor=%22middle%22>🧑‍⚖️</text></svg>'">
@@ -3308,6 +3314,8 @@ body:has(#modal.visible){overflow:hidden}
       </div>
     </div>
     <!-- Últimos partidos -->
+    </aside>
+    <div class="ficha-principal">
     <div class="ficha-seccion-titulo" id="arbitro-partidos-titulo" style="margin-top:0;">Últimos partidos dirigidos</div>
     <div class="tabla-scroll">
       <table class="tabla-partidos" style="width:100%;border-collapse:collapse;">
@@ -3330,6 +3338,8 @@ body:has(#modal.visible){overflow:hidden}
         </tr></thead>
         <tbody id="arbitro-tabla-equipos"></tbody>
       </table>
+    </div>
+  </div>
     </div>
   </div>
 </div>
@@ -14562,6 +14572,7 @@ function verFichaDT(nombre) {
 
   traerModalAlFrente('modal-dt');
   document.getElementById('modal-dt').classList.add('visible');
+  document.getElementById('modal-dt').scrollTop = 0;
 }
 
 function toggleDTJugadoresSeccion(tipo) {
@@ -14854,6 +14865,7 @@ function verFichaArbitro(nombre) {
 
   traerModalAlFrente('modal-arbitro');
   document.getElementById('modal-arbitro').classList.add('visible');
+  document.getElementById('modal-arbitro').scrollTop = 0;
 }
 
 function ordenarPartidosPorFecha(lista) {
